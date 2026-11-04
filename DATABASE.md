@@ -67,6 +67,10 @@ Las migraciones iniciales ya fueron aplicadas al proyecto remoto mediante `npx s
 - **Flujo:** `submit_partner_proposal()` (socio), `withdraw_partner_proposal()` (socio), `decide_partner_proposal()` (admin: negociar o rechazar) y `publish_partner_proposal()` (solo admin, el único camino a la página).
 - **Endurecimiento:** escritura de `products`, `offers`, `product_media` e `inventory_units` solo para admins; `providers` solo lo leen su dueño y los admins.
 
+## Mis viajes
+
+`supabase/migrations/20261104000100_my_trips.sql` añade `get_my_bookings()`, solo para usuarios con sesión. Devuelve las reservas hechas con la cuenta y las hechas sin cuenta con el mismo email, estas últimas solo si el email está confirmado. No devuelve datos de contacto ni notas internas.
+
 ## Siguiente migración
 
 El ledger de doble entrada, pagos, reembolsos, comisiones, cuentas bancarias y payouts deben añadirse en una migración separada, con pruebas de invariantes financieros antes de activar operaciones reales.

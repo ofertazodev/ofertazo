@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight, Briefcase, Globe, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { ArrowRight, Briefcase, Globe, LayoutDashboard, LogOut, Menu, Ticket, X } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { LOCALE_COOKIE, localeNames, locales, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
@@ -61,6 +61,7 @@ export function Header({ locale, nav, auth }: Props) {
         <Brand locale={locale} />
         <div className={`nav-links ${menuOpen ? "open" : ""}`}>
           {links.map((link) => <Link key={link.path} href={href(locale, link.path)}>{link.label}</Link>)}
+          <Link className="nav-links-cta" href={href(locale, "/cuenta/viajes")}>{nav.myTrips}</Link>
           <Link className="nav-links-cta" href={href(locale, "/proveedores")}>{nav.publish}</Link>
         </div>
         <div className="nav-actions">
@@ -68,6 +69,7 @@ export function Header({ locale, nav, auth }: Props) {
             <button className="ghost-button" aria-label={nav.language} aria-expanded={langOpen} onClick={() => setLangOpen(!langOpen)}><Globe size={16} /> {locale.toUpperCase()}</button>
             {langOpen && <div className="lang-menu">{locales.map((item) => <button key={item} className={item === locale ? "active" : ""} onClick={() => switchLocale(item)}>{localeNames[item]}</button>)}</div>}
           </div>
+          {user && <Link className="ghost-button desktop-only" href={href(locale, "/cuenta/viajes")}><Ticket size={16} /> {nav.myTrips}</Link>}
           {isAdmin && <Link className="ghost-button desktop-only" href="/admin"><LayoutDashboard size={16} /> {nav.admin}</Link>}
           {isPartner && <Link className="ghost-button desktop-only" href="/socios"><Briefcase size={16} /> {nav.partnerPanel}</Link>}
           {user
@@ -82,7 +84,7 @@ export function Header({ locale, nav, auth }: Props) {
   );
 }
 
-function AuthModal({ auth, onClose }: { auth: Dictionary["auth"]; onClose: () => void }) {
+export function AuthModal({ auth, onClose }: { auth: Dictionary["auth"]; onClose: () => void }) {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);

@@ -2,6 +2,8 @@
 export const BOOKING_STATUSES = ["pending", "awaiting_payment", "paid", "confirmed", "cancelled", "refunded", "completed", "disputed", "expired"] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
+export const BOOKING_CODE_PATTERN = /^(TYA|OFZ)-[A-Z0-9]{6}$/;
+
 export const BOOKING_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   pending: ["awaiting_payment", "paid", "confirmed", "cancelled", "expired"],
   awaiting_payment: ["paid", "confirmed", "cancelled", "expired"],

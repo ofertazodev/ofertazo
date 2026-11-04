@@ -31,6 +31,11 @@ Criterios de seguridad de Ofertazo Travel. Revisar antes de aceptar pagos reales
 - `status` y `product_id` de los borradores no tienen permiso de `UPDATE` para el rol `authenticated`: solo cambian dentro de las funciones SQL, y un trigger valida las transiciones.
 - Los socios no leen la tabla `providers` (tiene notas internas como la comisión); ven solo sus datos públicos con `partner_me()`.
 
+## Mis viajes
+
+- `get_my_bookings()` solo se ejecuta con sesión y únicamente devuelve las reservas de ese usuario.
+- Las reservas hechas sin cuenta solo se asocian por email si está confirmado. Si se desactiva la confirmación de email en Supabase Auth, cualquiera podría ver reservas ajenas registrándose con ese email.
+
 ## Cabeceras HTTP
 
 `next.config.ts` añade `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: DENY`, `Permissions-Policy` y HSTS.

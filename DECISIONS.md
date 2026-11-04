@@ -54,3 +54,13 @@ Registro de decisiones de Ofertazo Travel.
 - **Consecuencia:** las políticas de escritura de `products`, `offers`, `product_media` e `inventory_units` pasan a ser solo del admin (antes un miembro del socio podía escribirlas), y los socios ya no leen `providers` directamente (contiene notas internas): usan `partner_me()`.
 - **Pendiente:** inventario diario por habitación a partir de `partner_units`; notificar por email o WhatsApp cuando haya mensajes nuevos.
 
+## ADR-0008: Mis viajes y ticket de reserva
+
+- **Estado:** aceptada (2026-11-04)
+- **Contexto:** el viajero solo podía consultar una reserva a la vez con código y email. Necesita ver todas sus reservas, su historial y un ticket para presentar al llegar.
+- **Decisión:**
+  - `get_my_bookings()` (`security definer`) lista las reservas de la cuenta y las hechas sin cuenta con el mismo email. Estas últimas exigen email confirmado, para que nadie lea reservas ajenas registrándose con otra dirección. Por eso la confirmación de email debe seguir activa en Supabase Auth.
+  - El QR del ticket contiene solo el código de reserva. No es un QR de pago.
+  - El QR se genera con `uqr` (sin dependencias, licencia MIT), porque escribir un codificador propio no se justifica.
+  - «Descargar PDF» usa Guardar como PDF del navegador con una hoja de impresión, sin librería de PDF.
+- **Consecuencia:** el ticket no prueba por sí solo que una reserva sea válida. El alojamiento debe comprobar el código con Tripya.

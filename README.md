@@ -11,6 +11,7 @@ Plataforma de reservas del piloto (octubre 2026):
 - **El pago todavía no está implementado.** El paso de pago es informativo y el equipo envía las instrucciones después de confirmar la disponibilidad. Ver DECISIONS.md, ADR-0005.
 - Páginas por destino, sección Alojamientos con filtros, Ofertas Flash, formulario «Publica tu alojamiento», sello de verificación, Ayuda/SAV y borradores legales.
 - Ocho idiomas (`/es`, `/en`, `/fr`, `/pt`, `/de`, `/zh`, `/ja`, `/ko`) para toda la interfaz. El contenido de cada oferta es traducible desde el admin.
+- «Mis viajes» (`/cuenta/viajes`): reservas próximas, historial y ticket con QR y descarga en PDF, con la cuenta del viajero.
 - Panel `/admin` con reservas y cambio de estado, solicitudes de proveedores, alta y edición de ofertas, generador de enlaces UTM y origen de las reservas.
 
 ## Puesta en marcha
@@ -43,7 +44,7 @@ Variables importantes (ver `.env.example`):
 
 ## Rutas públicas
 
-`/{es|en|fr|pt|de|zh|ja|ko}` portada · `/ofertas` (`?flash=1`, `?q=`) · `/ofertas/{slug}` · `/reservar/{slug}` · `/reserva/{código}` · `/alojamientos` · `/destinos` · `/destinos/{slug}` · `/proveedores` · `/verificacion` · `/ayuda` · `/legal/{terminos|condiciones-reserva|cancelacion|reembolsos|privacidad|cookies}`
+`/{es|en|fr|pt|de|zh|ja|ko}` portada · `/ofertas` (`?flash=1`, `?q=`) · `/ofertas/{slug}` · `/reservar/{slug}` · `/reserva/{código}` · `/cuenta/viajes` · `/cuenta/viajes/{código}` · `/alojamientos` · `/destinos` · `/destinos/{slug}` · `/proveedores` · `/verificacion` · `/ayuda` · `/legal/{terminos|condiciones-reserva|cancelacion|reembolsos|privacidad|cookies}`
 
 ## Documentación
 

@@ -1,0 +1,70 @@
+/* "Mis viajes": the traveler's bookings and ticket */
+.trips { max-width:940px; }
+.trips-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+.trips-head h1, .trips-message h1 { margin:0; font:600 clamp(32px,4vw,44px)/1.15 var(--font-display); letter-spacing:-0.6px; }
+.trips-head p { margin:8px 0 0; color:var(--muted); font-size:16px; }
+/* the header has no sign-out on phones */
+.trips-signout { display:none; align-items:center; gap:6px; flex:none; min-height:44px; background:none; color:var(--muted); font-weight:600; }
+.trips-tabs { display:flex; gap:6px; margin:28px 0 20px; border-bottom:1px solid var(--line); }
+.trips-tabs button { display:inline-flex; align-items:center; gap:8px; min-height:46px; margin-bottom:-1px; padding:0 16px; border-bottom:3px solid transparent; background:none; color:var(--muted); font:600 16px var(--font-display); }
+.trips-tabs button[aria-pressed="true"] { border-bottom-color:var(--coral); color:var(--ink); }
+.trips-tabs span { min-width:22px; padding:1px 6px; border-radius:99px; background:var(--cream); font-size:13px; text-align:center; }
+.trips-list { display:grid; gap:16px; margin:0; padding:0; list-style:none; }
+.trips-message, .trips-empty { display:grid; justify-items:center; gap:14px; max-width:520px; margin:0 auto; padding:40px 0; text-align:center; }
+.trips-message p, .trips-empty p { margin:0; color:var(--muted); font-size:16px; line-height:1.5; }
+.trips-llama { width:72px; height:72px; }
+.trip-card { display:grid; grid-template-columns:210px minmax(0,1fr) auto; gap:22px; overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--card); }
+.trip-card-image { position:relative; min-height:170px; background:var(--cream); }
+.trip-card-image img { object-fit:cover; }
+.trip-card-body { display:grid; align-content:center; justify-items:start; gap:6px; padding:18px 0; }
+.trip-card-body h2 { margin:4px 0 2px; font:600 21px/1.25 var(--font-display); }
+.trip-card-body p { display:flex; align-items:center; gap:6px; margin:0; color:var(--muted); font-size:15px; }
+.trip-card-side { display:grid; align-content:center; justify-items:end; gap:6px; padding:18px 22px 18px 0; }
+.trip-card-side small { color:var(--muted); font-size:13px; letter-spacing:.04em; }
+.trip-card-side strong { margin-bottom:8px; font:700 22px var(--font-display); }
+.trip-status { display:inline-block; padding:4px 10px; border-radius:99px; background:var(--line); color:var(--ink); font-size:13px; font-weight:700; white-space:nowrap; }
+.trip-status.confirmed, .trip-status.paid { background:#dcf3e4; color:#14603a; }
+.trip-status.pending, .trip-status.awaiting_payment { background:#fff0c2; color:#6b4a00; }
+.trip-status.cancelled, .trip-status.refunded, .trip-status.expired, .trip-status.disputed { background:#fde4dc; color:#a3300a; }
+
+.trip-ticket { display:grid; justify-items:center; gap:22px; max-width:720px; margin:0 auto; }
+.trip-back { justify-self:start; display:inline-flex; align-items:center; gap:6px; color:var(--coral); font-weight:700; }
+.trip-ticket-note { margin:0; color:var(--muted); font-size:15px; text-align:center; }
+.ticket { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 34%; width:100%; margin:0; border:1px solid var(--line); border-radius:16px; background:var(--cream); color:var(--ink); box-shadow:0 18px 40px rgba(33,63,59,.18); }
+.ticket::before, .ticket::after { content:""; position:absolute; left:calc(66% - 16px); width:32px; height:32px; border-radius:50%; background:var(--paper); }
+.ticket::before { top:-16px; }
+.ticket::after { bottom:-16px; }
+.ticket-main { padding:28px 30px 30px; }
+.ticket-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ticket-logo { width:auto; height:30px; }
+.ticket-label { margin:22px 0 4px; color:var(--muted); font-size:14px; }
+.ticket-title { margin:0; font:600 26px/1.15 var(--font-display); }
+.ticket-place { margin:4px 0 0; color:var(--muted); font-size:15px; }
+.ticket-rows { display:grid; gap:12px; margin:20px 0 0; }
+.ticket-rows div { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.ticket-rows dt { color:var(--muted); font-size:14px; }
+.ticket-rows dd { margin:0; font-size:16px; font-weight:700; text-align:right; font-variant-numeric:tabular-nums; }
+.ticket-rows .ticket-total { color:var(--coral); font:700 24px var(--font-display); }
+.ticket-stub { display:grid; justify-items:center; align-content:center; gap:12px; padding:28px 22px; border-left:5px dotted rgba(33,63,59,.28); text-align:center; }
+.ticket-qr { width:min(100%,148px); height:auto; padding:10px; border-radius:8px; background:#fff; fill:#000; }
+.ticket-code { margin:0; font-size:15px; font-weight:700; letter-spacing:.04em; }
+
+@media (max-width:700px) {
+  .trips-head { flex-direction:column; gap:4px; }
+  .trips-signout { display:inline-flex; }
+  .trip-card { grid-template-columns:1fr; gap:0; }
+  .trip-card-body { padding:16px 18px 6px; }
+  .trip-card-side { grid-template-columns:1fr auto; align-items:center; justify-items:start; padding:6px 18px 18px; }
+  .trip-card-side strong { justify-self:end; margin:0; }
+  .trip-card-side .dark-button { grid-column:1 / -1; justify-content:center; width:100%; }
+  .ticket { grid-template-columns:1fr; }
+  .ticket::before, .ticket::after { display:none; }
+  .ticket-stub { padding:22px 20px; border-left:0; border-top:5px dotted rgba(33,63,59,.28); }
+}
+
+@media print {
+  @page { margin:16mm; }
+  body * { visibility:hidden; }
+  .ticket, .ticket * { visibility:visible; }
+  .ticket { position:absolute; top:0; left:0; box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}

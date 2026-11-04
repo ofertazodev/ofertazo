@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "../globals.css";
 import "../platform.css";
+import "../account.css";
 import { fontVariables } from "../fonts";
 import { Analytics } from "@/components/site/Analytics";
 import { Footer } from "@/components/site/Footer";
