@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronUp } from "lucide-react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
@@ -10,6 +11,8 @@ import { LlamaMark } from "@/components/site/TripyaLogo";
 import { rememberWaitlist, WAITLIST_STORAGE_KEY, WaitlistForm } from "./WaitlistForm";
 
 const perkIcons: BrandIconName[] = ["tag", "bolt", "verified"];
+// Booking flow, booking lookup and the account: the popup must never get between a traveler and their reservation.
+const BOOKING_PATH = /^\/[^/]+\/(reservar?|cuenta)(\/|$)/;
 
 /** The llama says hi from behind a hill, with a speech bubble. */
 export function WaitlistLlama({ hello, size = "lg" }: { hello: string; size?: "md" | "lg" }) {
@@ -58,20 +61,22 @@ export function WaitlistSection({ locale, t }: Props) {
 
 /**
  * First visit: the llama invites the visitor to join before browsing the (sample) deals.
- * Dismissable, and never shown again once the visitor joined or said "not now".
+ * Dismissable, and never shown again once the visitor joined or said "not now". Not shown on booking pages.
  */
 export function WaitlistInvite({ locale, t, closeLabel }: Props & { closeLabel: string }) {
   const [open, setOpen] = useState(false);
+  const onBookingPage = BOOKING_PATH.test(usePathname());
 
   useEffect(() => {
+    if (onBookingPage) return;
     let seen: string | null = null;
     try { seen = window.localStorage.getItem(WAITLIST_STORAGE_KEY); } catch { seen = "unavailable"; }
     if (seen) return;
     const id = window.setTimeout(() => setOpen(true), 1200);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [onBookingPage]);
 
-  if (!open) return null;
+  if (!open || onBookingPage) return null;
   const close = () => { rememberWaitlist("dismissed"); setOpen(false); };
 
   return (
