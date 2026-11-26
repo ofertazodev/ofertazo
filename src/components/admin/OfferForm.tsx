@@ -175,7 +175,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
     if (extras.some((extra) => !extra.name.trim() || inputToMinor(extra.price) === null)) return "Revisa los servicios adicionales (nombre y precio).";
     if (form.tripadvisorRating && !(Number(form.tripadvisorRating.replace(",", ".")) >= 0 && Number(form.tripadvisorRating.replace(",", ".")) <= 5)) return "La nota de TripAdvisor debe estar entre 0 y 5.";
     if (nearby.some((place) => !place.name.trim() || !/^\d{1,3}$/.test(place.minutes.trim()))) return "Revisa los lugares cercanos (nombre y minutos).";
-    if (rooms.some((room) => !room.name.trim() || inputToMinor(room.supplement || "0") === null)) return "Revisa las habitaciones (nombre y suplemento).";
+    if (rooms.some((room) => !room.name.trim() || inputToMinor(room.supplement || "0") === null)) return "Revisa las habitaciones (nombre y diferencia de precio).";
     if (days.some((day) => !day.title.trim() || parseStops(day.stops).some((stop) => !stop.name || !Number.isFinite(stop.lat) || !Number.isFinite(stop.lng)))) return "Revisa el itinerario: cada día necesita título y cada parada «Nombre | latitud | longitud».";
     if (media.length + newFiles.length === 0) return "Sube al menos una foto.";
     return null;
@@ -430,7 +430,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
       {form.type === "accommodation" && (
         <fieldset>
           <legend>Habitaciones (el cliente elige una al reservar)</legend>
-          <p className="muted">La primera es la tarifa base (suplemento 0). El suplemento se suma {form.pricingUnit === "per_night" ? "por noche" : "una vez por reserva"}.</p>
+          <p className="muted">La primera es la tarifa base (diferencia 0). En las demás escribe cuánto más cuestan que la base{form.pricingUnit === "per_night" ? " por noche: el cliente ve directamente el precio de cada habitación (ej. base Bs 250 + diferencia Bs 600 = «Bs 850 / noche»)" : ", una vez por reserva"}.</p>
           {rooms.map((room, index) => {
             const update = (patch: Partial<RoomDraft>) => setRooms(rooms.map((item, i) => (i === index ? { ...item, ...patch } : item)));
             return (
