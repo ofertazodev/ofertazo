@@ -1232,3 +1232,13 @@ fieldset:disabled .chip { cursor:not-allowed; opacity:.75; }
   .listing-editor-head { flex-direction:column; }
 }
 @media (prefers-reduced-motion:reduce) { .partner-llama-art, .partner-photo-loading { animation:none; } }
+
+/* ---------- admin offer form: guidance for whoever fills it in ---------- */
+.admin-offer-form label { align-content:start; }
+.admin-offer-form .field-hint { display:block; margin-top:2px; color:var(--muted); font-size:12px; font-weight:400; line-height:1.45; }
+.admin-offer-form .field-hint b { color:var(--ink); font-weight:700; }
+.admin-offer-form .req { color:var(--coral-dark); font-weight:800; }
+.admin-offer-form .section-help { margin:-4px 0 2px; color:#3d5a4d; font-size:13px; line-height:1.5; }
+.form-guide { display:grid; gap:4px; padding:14px 18px; border-left:4px solid var(--yellow); border-radius:0 8px 8px 0; background:var(--cream); }
+.form-guide b { font:600 15px var(--font-display); color:var(--ink); }
+.form-guide p { margin:0; color:#3d5a4d; font-size:13px; line-height:1.55; }

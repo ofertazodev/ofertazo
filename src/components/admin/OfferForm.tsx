@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowLeft, ImagePlus, MapPin, Plus, Save, Trash2 } from "lucide-react";
@@ -353,68 +353,77 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
         <button className="dark-button" disabled={saving}><Save size={16} /> {saving ? "Guardando..." : "Guardar"}</button>
       </div>
       {error && <p className="form-message">{error}</p>}
+      <div className="form-guide">
+        <b>Cómo llenar este formulario</b>
+        <p>Ve de arriba a abajo. Los campos con <span className="req">*</span> son obligatorios; el resto es opcional pero hace la oferta más atractiva. Debajo de cada campo verás qué poner y dónde lo verá el viajero. Para preparar la oferta sin que se vea en la web, desmarca «Publicada» antes de guardar.</p>
+      </div>
 
       <fieldset>
         <legend>Básico</legend>
+        <SectionHelp>Lo esencial: qué es, dónde está y cómo se presenta al viajero.</SectionHelp>
         <div className="admin-form-grid">
-          <label>Título<input required value={form.title} onChange={(event) => set("title", event.target.value)} placeholder="Ej. Escapada en Tolomosa" /></label>
-          <label>Enlace (slug)<input value={form.slug} onChange={(event) => set("slug", slugify(event.target.value))} placeholder={slugify(form.title) || "se-genera-del-titulo"} /><small>tripya.com/es/ofertas/<b>{form.slug || slugify(form.title)}</b></small></label>
+          <label><span>Título<Req /></span><input required value={form.title} onChange={(event) => set("title", event.target.value)} placeholder="Ej. Hotel Mami Vilma" /><Hint>Nombre comercial, tal como lo verá el viajero en la tarjeta y en la ficha.</Hint></label>
+          <label>Enlace (slug)<input value={form.slug} onChange={(event) => set("slug", slugify(event.target.value))} placeholder={slugify(form.title) || "se-genera-del-titulo"} /><small>tripya.com/es/ofertas/<b>{form.slug || slugify(form.title)}</b></small><Hint>Se crea solo a partir del título. No lo cambies después de publicar: los enlaces ya compartidos dejarían de funcionar.</Hint></label>
         </div>
         <div className="admin-form-grid three">
-          <label>Tipo de producto<select value={form.type} onChange={(event) => set("type", event.target.value as ProductType)}><option value="accommodation">Alojamiento</option><option value="package">Escapada / paquete</option><option value="tour">Experiencia / tour</option></select></label>
-          {form.type === "accommodation" && <label>Tipo de alojamiento<select value={form.propertyType} onChange={(event) => set("propertyType", event.target.value)}><option value="">—</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{es.propertyTypes[type]}</option>)}</select></label>}
-          <label>Destino<select value={form.destinationId} onChange={(event) => set("destinationId", event.target.value)}><option value="">Otra ciudad...</option>{destinations.map((destination) => <option key={destination.id} value={destination.id}>{destination.name}</option>)}</select></label>
-          {!form.destinationId && <label>Nueva ciudad<input value={form.newCity} onChange={(event) => set("newCity", event.target.value)} placeholder="Ej. Samaipata" /></label>}
+          <label><span>Tipo de producto<Req /></span><select value={form.type} onChange={(event) => set("type", event.target.value as ProductType)}><option value="accommodation">Alojamiento</option><option value="package">Escapada / paquete</option><option value="tour">Experiencia / tour</option></select><Hint>Alojamiento: hotel, hostal, depto. Escapada: varios servicios juntos. Tour: actividad con guía.</Hint></label>
+          {form.type === "accommodation" && <label><span>Tipo de alojamiento<Req /></span><select value={form.propertyType} onChange={(event) => set("propertyType", event.target.value)}><option value="">—</option>{PROPERTY_TYPES.map((type) => <option key={type} value={type}>{es.propertyTypes[type]}</option>)}</select><Hint>Se usa en los filtros de búsqueda («Hoteles», «Hostales»...).</Hint></label>}
+          <label><span>Destino<Req /></span><select value={form.destinationId} onChange={(event) => set("destinationId", event.target.value)}><option value="">Otra ciudad...</option>{destinations.map((destination) => <option key={destination.id} value={destination.id}>{destination.name}</option>)}</select><Hint>Ciudad donde está. Si no aparece en la lista, elige «Otra ciudad...».</Hint></label>
+          {!form.destinationId && <label>Nueva ciudad<input value={form.newCity} onChange={(event) => set("newCity", event.target.value)} placeholder="Ej. Samaipata" /><Hint>Se crea como destino nuevo al guardar. Revisa que esté bien escrita (con tildes).</Hint></label>}
         </div>
-        <label>Descripción completa<textarea rows={6} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="Cómo es el alojamiento, qué lo hace especial, qué se puede hacer cerca..." /></label>
+        <label>Descripción completa<textarea rows={6} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="Cómo es el alojamiento, qué lo hace especial, qué se puede hacer cerca..." /><Hint>Escribe para que den ganas de ir: ambiente, para quién es ideal, qué hay cerca y qué hacer. Usa párrafos cortos y menciona solo servicios reales. Se muestra en «Sobre este alojamiento».</Hint></label>
         <div className="admin-form-grid three">
-          <label>Lo que negociamos para ti (uno por línea)<textarea value={form.perks} onChange={(event) => set("perks", event.target.value)} placeholder={"Bebida de bienvenida\nRegalito Tripya al llegar"} /></label>
-          <label>Restricciones (una por línea)<textarea value={form.restrictions} onChange={(event) => set("restrictions", event.target.value)} placeholder={"Prohibido fumar en la habitación\nNo se admiten mascotas"} /></label>
-          <label>No incluye (uno por línea)<textarea value={form.excludes} onChange={(event) => set("excludes", event.target.value)} placeholder={"Entradas a parques\nPropinas"} /></label>
+          <label>Lo que negociamos para ti (uno por línea)<textarea value={form.perks} onChange={(event) => set("perks", event.target.value)} placeholder={"Bebida de bienvenida\nRegalito Tripya al llegar"} /><Hint>Beneficios exclusivos acordados con el socio. Se muestran en un recuadro naranja destacado. Solo lo que esté confirmado.</Hint></label>
+          <label>Restricciones (una por línea)<textarea value={form.restrictions} onChange={(event) => set("restrictions", event.target.value)} placeholder={"Prohibido fumar en la habitación\nNo se admiten mascotas"} /><Hint>Normas de la casa. Los horarios (recepción, check-in) van en «Estadía», no aquí.</Hint></label>
+          <label>No incluye (uno por línea)<textarea value={form.excludes} onChange={(event) => set("excludes", event.target.value)} placeholder={"Entradas a parques\nPropinas"} /><Hint>Lo que el viajero tendrá que pagar aparte.</Hint></label>
         </div>
-        <label>Recomendaciones para el viajero (una por línea)<textarea value={form.recommendations} onChange={(event) => set("recommendations", event.target.value)} placeholder={"Protector solar y crema para la piel\nRepelente de insectos\nZapatos cómodos"} /></label>
+        <label>Recomendaciones para el viajero (una por línea)<textarea value={form.recommendations} onChange={(event) => set("recommendations", event.target.value)} placeholder={"Protector solar y crema para la piel\nRepelente de insectos\nZapatos cómodos"} /><Hint>Qué llevar o preparar para el viaje. Se muestra en la sección «Recomendaciones» de la ficha.</Hint></label>
         <div className="admin-form-grid">
-          <label>Resumen corto<input value={form.durationLabel} onChange={(event) => set("durationLabel", event.target.value)} placeholder="Ej. 2 noches + desayuno" /></label>
-          <label>Incluye (separado por comas)<input value={form.includes} onChange={(event) => set("includes", event.target.value)} placeholder="Desayuno, visita a bodega, transporte" /></label>
+          <label>Resumen corto<input value={form.durationLabel} onChange={(event) => set("durationLabel", event.target.value)} placeholder="Ej. Desayuno incluido · hasta 6 personas" /><Hint>Una línea que resume la oferta en las tarjetas de búsqueda. En alojamientos por noche, la duración («1 noche») se calcula sola.</Hint></label>
+          <label>Incluye (separado por comas)<input value={form.includes} onChange={(event) => set("includes", event.target.value)} placeholder="Agua caliente, Ropa de cama, Limpieza diaria" /><Hint>Lo incluido además de los servicios que marcas más abajo. Separa con comas.</Hint></label>
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Precio y oferta</legend>
+        <SectionHelp>Precios en bolivianos de la opción más barata (por ejemplo, la habitación base). Si el precio Tripya es menor que el habitual, la web muestra el % de descuento y cuánto ahorra el viajero.</SectionHelp>
         <div className="admin-form-grid three">
-          <label>Precio habitual (Bs)<input required inputMode="decimal" value={form.originalPrice} onChange={(event) => set("originalPrice", event.target.value)} /></label>
-          <label>Precio Tripya (Bs)<input required inputMode="decimal" value={form.promotionalPrice} onChange={(event) => set("promotionalPrice", event.target.value)} /></label>
-          <label>El precio es<select value={form.pricingUnit} onChange={(event) => set("pricingUnit", event.target.value as PricingUnit)}><option value="per_night">por noche</option><option value="per_stay">por estadía / paquete completo</option><option value="per_person">por persona</option></select></label>
+          <label><span>Precio habitual (Bs)<Req /></span><input required inputMode="decimal" value={form.originalPrice} onChange={(event) => set("originalPrice", event.target.value)} placeholder="Ej. 330" /><Hint>Precio público del socio, sin Tripya. Solo números: 330 o 330.50.</Hint></label>
+          <label><span>Precio Tripya (Bs)<Req /></span><input required inputMode="decimal" value={form.promotionalPrice} onChange={(event) => set("promotionalPrice", event.target.value)} placeholder="Ej. 250" /><Hint>Precio negociado que paga el viajero. Igual o menor que el habitual.</Hint></label>
+          <label>El precio es<select value={form.pricingUnit} onChange={(event) => set("pricingUnit", event.target.value as PricingUnit)}><option value="per_night">por noche</option><option value="per_stay">por estadía / paquete completo</option><option value="per_person">por persona</option></select><Hint>Alojamientos: por noche. Paquetes y tours: por estadía o por persona.</Hint></label>
         </div>
         <div className="admin-form-grid three">
-          <label>Oferta válida desde<input type="datetime-local" value={form.startsAt} onChange={(event) => set("startsAt", event.target.value)} /></label>
-          <label>Oferta válida hasta<input type="datetime-local" value={form.endsAt} onChange={(event) => set("endsAt", event.target.value)} /><small>Recomendado: 1 a 1,5 semanas.</small></label>
-          <label>Cupos (reservas máximas)<input type="number" min={1} value={form.maxUnits} onChange={(event) => set("maxUnits", event.target.value)} placeholder="Sin límite" /></label>
+          <label>Oferta válida desde<input type="datetime-local" value={form.startsAt} onChange={(event) => set("startsAt", event.target.value)} /><Hint>Vacío = disponible desde que se publica.</Hint></label>
+          <label>Oferta válida hasta<input type="datetime-local" value={form.endsAt} onChange={(event) => set("endsAt", event.target.value)} /><Hint>Vacío = sin fecha de fin. Ese día deja de poder reservarse. Para promociones se recomienda 1 a 1,5 semanas.</Hint></label>
+          <label>Cupos (reservas máximas)<input type="number" min={1} value={form.maxUnits} onChange={(event) => set("maxUnits", event.target.value)} placeholder="Sin límite" /><Hint>Cuántas reservas se aceptan como máximo. Vacío = sin límite.</Hint></label>
         </div>
         <div className="admin-checks">
           <label className="check-row"><input type="checkbox" checked={form.flash} onChange={(event) => set("flash", event.target.checked)} /> Oferta Flash (contador visible)</label>
           <label className="check-row"><input type="checkbox" checked={form.featured} onChange={(event) => set("featured", event.target.checked)} /> Destacada en la portada</label>
           <label className="check-row"><input type="checkbox" checked={form.published} onChange={(event) => set("published", event.target.checked)} /> Publicada</label>
         </div>
+        <Hint><b>Flash:</b> muestra un contador y necesita fecha de fin. <b>Destacada:</b> aparece en la página de inicio. <b>Publicada:</b> desmárcala para guardar como borrador (no se ve en la web).</Hint>
       </fieldset>
 
       <fieldset>
         <legend>Estadía y disponibilidad</legend>
+        <SectionHelp>Reglas de la estadía. Las fechas y el número de personas que elija el viajero deben cumplirlas.</SectionHelp>
         <div className="admin-form-grid four">
-          <label>Capacidad máx. (personas)<input type="number" min={1} value={form.capacityMax} onChange={(event) => set("capacityMax", event.target.value)} /></label>
-          <label>Noches mínimas<input type="number" min={1} value={form.minNights} onChange={(event) => set("minNights", event.target.value)} /></label>
-          <label>Noches máximas<input type="number" min={1} value={form.maxNights} onChange={(event) => set("maxNights", event.target.value)} placeholder="Sin límite" /><small>Igual a las mínimas = paquete con noches fijas.</small></label>
-          <label>Check-in / check-out<span className="inline-pair"><input value={form.checkInTime} onChange={(event) => set("checkInTime", event.target.value)} placeholder="14:00" /><input value={form.checkOutTime} onChange={(event) => set("checkOutTime", event.target.value)} placeholder="11:00" /></span></label>
-          <label>Horario de recepción<input value={form.receptionHours} onChange={(event) => set("receptionHours", event.target.value)} placeholder="06:00 – 23:00" /></label>
+          <label>Capacidad máx. (personas)<input type="number" min={1} value={form.capacityMax} onChange={(event) => set("capacityMax", event.target.value)} placeholder="Ej. 6" /><Hint>Máximo de personas en la habitación más grande.</Hint></label>
+          <label>Noches mínimas<input type="number" min={1} value={form.minNights} onChange={(event) => set("minNights", event.target.value)} /><Hint>Normalmente 1.</Hint></label>
+          <label>Noches máximas<input type="number" min={1} value={form.maxNights} onChange={(event) => set("maxNights", event.target.value)} placeholder="Sin límite" /><Hint>Vacío = sin límite. Si es igual a las mínimas, el paquete tiene noches fijas.</Hint></label>
+          <label>Check-in / check-out<span className="inline-pair"><input value={form.checkInTime} onChange={(event) => set("checkInTime", event.target.value)} placeholder="14:00" /><input value={form.checkOutTime} onChange={(event) => set("checkOutTime", event.target.value)} placeholder="11:00" /></span><Hint>Hora de entrada y de salida.</Hint></label>
+          <label>Horario de recepción<input value={form.receptionHours} onChange={(event) => set("receptionHours", event.target.value)} placeholder="06:00 – 23:00" /><Hint>Se muestra en «Detalles». Vacío = no se muestra.</Hint></label>
         </div>
         <div className="admin-form-grid">
-          <label>Fechas disponibles desde (llegada)<input type="date" value={form.stayFrom} onChange={(event) => set("stayFrom", event.target.value)} /></label>
-          <label>Fechas disponibles hasta (salida)<input type="date" value={form.stayTo} onChange={(event) => set("stayTo", event.target.value)} /></label>
+          <label>Fechas disponibles desde (llegada)<input type="date" value={form.stayFrom} onChange={(event) => set("stayFrom", event.target.value)} /><Hint>Primer día de llegada que acepta el socio. Vacío = cualquier fecha.</Hint></label>
+          <label>Fechas disponibles hasta (salida)<input type="date" value={form.stayTo} onChange={(event) => set("stayTo", event.target.value)} /><Hint>Último día de salida. Vacío = sin límite.</Hint></label>
         </div>
       </fieldset>
 
       <fieldset>
         <legend>Servicios</legend>
+        <SectionHelp>Toca cada servicio que tiene el alojamiento (queda resaltado). Marca solo lo real: los viajeros filtran por estos servicios y se muestran en «Servicios incluidos».</SectionHelp>
         <div className="chip-grid">{AMENITIES.map((amenity) => <button type="button" key={amenity} className={`chip ${amenities.includes(amenity) ? "active" : ""}`} onClick={() => setAmenities(amenities.includes(amenity) ? amenities.filter((item) => item !== amenity) : [...amenities, amenity])}>{es.amenities[amenity]}</button>)}</div>
         <p className="field-label">Servicios adicionales con costo (el cliente los elige al reservar; precio por estadía)</p>
         {extras.map((extra, index) => (
@@ -430,26 +439,26 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
       {form.type === "accommodation" && (
         <fieldset>
           <legend>Habitaciones (el cliente elige una al reservar)</legend>
-          <p className="muted">La primera es la tarifa base (diferencia 0). En las demás escribe cuánto más cuestan que la base{form.pricingUnit === "per_night" ? " por noche: el cliente ve directamente el precio de cada habitación (ej. base Bs 250 + diferencia Bs 600 = «Bs 850 / noche»)" : ", una vez por reserva"}.</p>
+          <SectionHelp>La primera es la tarifa base (diferencia 0). En las demás escribe cuánto más cuestan que la base{form.pricingUnit === "per_night" ? " por noche: el cliente ve directamente el precio de cada habitación (ej. base Bs 250 + diferencia Bs 600 = «Bs 850 / noche»)" : ", una vez por reserva"}.</SectionHelp>
           {rooms.map((room, index) => {
             const update = (patch: Partial<RoomDraft>) => setRooms(rooms.map((item, i) => (i === index ? { ...item, ...patch } : item)));
             return (
               <div className="admin-subcard" key={room.id}>
                 <div className="admin-form-grid four">
-                  <label>Nombre<input value={room.name} onChange={(event) => update({ name: event.target.value })} placeholder="Habitación doble superior" /></label>
-                  <label>Diferencia con el precio Tripya (Bs)<input inputMode="decimal" value={room.supplement} onChange={(event) => update({ supplement: event.target.value })} placeholder="0" /></label>
-                  <label>Camas<input value={room.beds} onChange={(event) => update({ beds: event.target.value })} placeholder="1 cama queen" /></label>
-                  <label>m² / máx. personas<span className="inline-pair"><input type="number" min={1} value={room.sizeM2} onChange={(event) => update({ sizeM2: event.target.value })} placeholder="m²" /><input type="number" min={1} value={room.maxGuests} onChange={(event) => update({ maxGuests: event.target.value })} placeholder="pers." /></span></label>
+                  <label>Nombre<input value={room.name} onChange={(event) => update({ name: event.target.value })} placeholder="Habitación doble superior" /><Hint>Como lo llama el hotel.</Hint></label>
+                  <label>Diferencia con el precio Tripya (Bs)<input inputMode="decimal" value={room.supplement} onChange={(event) => update({ supplement: event.target.value })} placeholder="0" /><Hint>{index === 0 ? "Habitación base: 0." : "Cuánto más cuesta que el precio Tripya."}</Hint></label>
+                  <label>Camas<input value={room.beds} onChange={(event) => update({ beds: event.target.value })} placeholder="1 cama queen" /><Hint>Ej. 2 camas individuales.</Hint></label>
+                  <label>m² / máx. personas<span className="inline-pair"><input type="number" min={1} value={room.sizeM2} onChange={(event) => update({ sizeM2: event.target.value })} placeholder="m²" /><input type="number" min={1} value={room.maxGuests} onChange={(event) => update({ maxGuests: event.target.value })} placeholder="pers." /></span><Hint>Si el grupo no cabe, la habitación se desactiva sola al reservar.</Hint></label>
                 </div>
                 <div className="admin-form-grid">
-                  <label>Lo que tiene (separado por comas)<input value={room.features} onChange={(event) => update({ features: event.target.value })} placeholder="Baño privado, Calefacción, Vista al lago" /></label>
+                  <label>Lo que tiene (separado por comas)<input value={room.features} onChange={(event) => update({ features: event.target.value })} placeholder="Baño privado, Calefacción, Vista al lago" /><Hint>Se muestra como lista con ✓ junto a la foto.</Hint></label>
                   <label>Foto<select value={room.imageUrl} onChange={(event) => update({ imageUrl: event.target.value })}>
                     <option value="">Sin foto</option>
                     {room.imageUrl && !media.some((item) => item.public_url === room.imageUrl) && <option value={room.imageUrl}>Foto actual</option>}
                     {media.map((item, photoIndex) => item.public_url && <option key={item.id} value={item.public_url}>Foto {photoIndex + 1} de la galería</option>)}
                   </select><small>Sube primero la foto en «Fotos» y guarda; luego elígela aquí.</small></label>
                 </div>
-                <label>Descripción corta<input value={room.description} onChange={(event) => update({ description: event.target.value })} /></label>
+                <label>Descripción corta<input value={room.description} onChange={(event) => update({ description: event.target.value })} placeholder="Ej. Ideal para parejas" /><Hint>Una frase.</Hint></label>
                 <button type="button" className="admin-action-link" onClick={() => setRooms(rooms.filter((_, i) => i !== index))}><Trash2 size={15} /> Quitar habitación</button>
               </div>
             );
@@ -461,7 +470,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
       {form.type !== "accommodation" && (
         <fieldset>
           <legend>Itinerario día a día (circuitos y escapadas)</legend>
-          <p className="muted">Las paradas se dibujan en el mapa de la ruta, en orden. Copia las coordenadas desde Google Maps (clic derecho en el lugar).</p>
+          <SectionHelp>Las paradas se dibujan en el mapa de la ruta, en orden. Copia las coordenadas desde Google Maps (clic derecho en el lugar).</SectionHelp>
           {days.map((day, index) => {
             const update = (patch: Partial<DayDraft>) => setDays(days.map((item, i) => (i === index ? { ...item, ...patch } : item)));
             return (
@@ -482,23 +491,26 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
 
       <fieldset>
         <legend>Condiciones</legend>
-        <label>Condiciones de reserva<textarea value={form.bookingConditions} onChange={(event) => set("bookingConditions", event.target.value)} placeholder="Documento al check-in, mascotas, niños, horarios..." /></label>
-        <label>Política de cancelación<textarea value={form.cancellationPolicy} onChange={(event) => set("cancellationPolicy", event.target.value)} placeholder="Ej. Cancelación gratis hasta 7 días antes. Después, no reembolsable." /></label>
+        <SectionHelp>Escríbelas con las palabras del acuerdo con el socio. El viajero las lee antes de reservar.</SectionHelp>
+        <label>Condiciones de reserva<textarea value={form.bookingConditions} onChange={(event) => set("bookingConditions", event.target.value)} placeholder="Ej. Se requiere un anticipo del 50 %. Pagos en efectivo, QR o transferencia." /><Hint>Anticipo, formas de pago, documentos y cambios.</Hint></label>
+        <label>Política de cancelación<textarea value={form.cancellationPolicy} onChange={(event) => set("cancellationPolicy", event.target.value)} placeholder="Ej. Cancelación gratis hasta 48 horas antes. Después se cobra la primera noche." /><Hint>Hasta cuándo se cancela gratis y qué se cobra después.</Hint></label>
       </fieldset>
 
       <fieldset>
         <legend>Ubicación</legend>
+        <SectionHelp>Obligatoria para alojamientos: toca el mapa para poner el pin. El viajero ve el mapa, la dirección y un botón para abrir Google Maps.</SectionHelp>
         <div className="admin-form-grid">
-          <label>Dirección o referencia<input value={form.address} onChange={(event) => set("address", event.target.value)} /></label>
-          <label>Distancia al centro<input value={form.locationNote} onChange={(event) => set("locationNote", event.target.value)} placeholder="A 15 min a pie del centro" /></label>
+          <label>Dirección o referencia<input value={form.address} onChange={(event) => set("address", event.target.value)} placeholder="Ej. Av. Ingavi N.º 250, Roboré" /><Hint>Calle y número, o una referencia clara.</Hint></label>
+          <label>Distancia al centro<input value={form.locationNote} onChange={(event) => set("locationNote", event.target.value)} placeholder="A 15 min a pie del centro" /><Hint>Se muestra destacado junto al mapa.</Hint></label>
         </div>
         <div className="map-picker-field"><LocationPicker latitude={form.latitude} longitude={form.longitude} onChange={(latitude, longitude) => setForm((current) => ({ ...current, latitude, longitude }))} /></div>
         <div className="admin-form-grid">
-          <label>Latitud<input type="number" step="any" value={form.latitude} onChange={(event) => set("latitude", event.target.value)} /></label>
-          <label>Longitud<input type="number" step="any" value={form.longitude} onChange={(event) => set("longitude", event.target.value)} /></label>
+          <label><span>Latitud<Req /></span><input type="number" step="any" value={form.latitude} onChange={(event) => set("latitude", event.target.value)} /></label>
+          <label><span>Longitud<Req /></span><input type="number" step="any" value={form.longitude} onChange={(event) => set("longitude", event.target.value)} /></label>
         </div>
-        <div className="map-hint"><MapPin size={17} /> El pin del mapa actualiza estas coordenadas.</div>
+        <div className="map-hint"><MapPin size={17} /> El pin del mapa actualiza estas coordenadas. También puedes pegarlas desde Google Maps (clic derecho sobre el lugar → copiar coordenadas).</div>
         <p className="field-label">Lugares turísticos cercanos (tiempo aproximado)</p>
+        <Hint>Plaza, atractivos, terminal, bancos... con minutos aproximados y si es a pie o en auto.</Hint>
         {nearby.map((place, index) => (
           <div className="extra-row nearby-row" key={place.key}>
             <input value={place.name} placeholder="Ej. Plaza 25 de Mayo" onChange={(event) => setNearby(nearby.map((item, i) => (i === index ? { ...item, name: event.target.value } : item)))} />
@@ -512,9 +524,10 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
 
       <fieldset>
         <legend>Confianza</legend>
+        <SectionHelp>Señales que dan seguridad al viajero. Copia solo datos reales y comprobados.</SectionHelp>
         {ids.wasSample && <label className="check-row"><input type="checkbox" checked={form.sample} onChange={(event) => set("sample", event.target.checked)} /> Oferta de ejemplo (se muestra con la etiqueta «Ejemplo» y no se puede reservar). Desmárcala si la conviertes en una oferta real.</label>}
         <label className="check-row"><input type="checkbox" checked={form.verified} onChange={(event) => set("verified", event.target.checked)} /> Verificado por Tripya (identidad, ubicación, fotos, servicios y condiciones comprobados)</label>
-        <label>Qué verificamos (visible para el cliente)<input value={form.verificationSummary} onChange={(event) => set("verificationSummary", event.target.value)} placeholder="Ej. Visitado en persona el 12/10/2026. Fotos tomadas por Tripya." /></label>
+        <label>Qué verificamos (visible para el cliente)<input value={form.verificationSummary} onChange={(event) => set("verificationSummary", event.target.value)} placeholder="Ej. Visitado en persona el 12/10/2026. Fotos tomadas por Tripya." /><Hint>Aparece junto al sello «Verificado» si lo marcas.</Hint></label>
         <div className="admin-form-grid three">
           <label>Valoración en Google (0-5)<input inputMode="decimal" value={form.googleRating} onChange={(event) => set("googleRating", event.target.value)} placeholder="4.5" /></label>
           <label>Nº de opiniones en Google<input type="number" min={0} value={form.googleReviewCount} onChange={(event) => set("googleReviewCount", event.target.value)} /></label>
@@ -525,26 +538,28 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
           <label>Nº de comentarios en TripAdvisor<input type="number" min={0} value={form.tripadvisorReviewCount} onChange={(event) => set("tripadvisorReviewCount", event.target.value)} placeholder="800" /></label>
           <label>Enlace a TripAdvisor<input type="url" value={form.tripadvisorUrl} onChange={(event) => set("tripadvisorUrl", event.target.value)} placeholder="https://www.tripadvisor.com/..." /></label>
         </div>
-        <p className="muted">Copia la nota real de las fichas de Google Maps y TripAdvisor. No inventes valoraciones.</p>
+        <Hint>Copia la nota real de las fichas de Google Maps y TripAdvisor. No inventes valoraciones. La nota de TripAdvisor se muestra en un cuadrado junto al título («4,5 / 5 · 800 comentarios»); si la dejas vacía, no aparece.</Hint>
       </fieldset>
 
       <fieldset>
         <legend>Socio (empresa o dueño del alojamiento · no se publica)</legend>
+        <SectionHelp>Quién está detrás del alojamiento. Sirve para el contacto y los pagos; el viajero no ve estos datos.</SectionHelp>
         <label>Socio<select value={partnerChoice} onChange={(event) => setPartnerChoice(event.target.value)}>
           <option value="new">+ Registrar un socio nuevo</option>
           {partners.map((partner) => <option key={partner.id} value={partner.id}>{partner.trade_name}{partner.city ? ` · ${partner.city}` : ""}</option>)}
         </select><small>Sus datos de contacto se editan en la pestaña «Socios».</small></label>
         {partnerChoice === "new" && (
           <div className="admin-form-grid three">
-            <label>Nombre del negocio<input value={form.providerName} onChange={(event) => set("providerName", event.target.value)} placeholder={form.title} /></label>
-            <label>Email<input type="email" value={form.providerEmail} onChange={(event) => set("providerEmail", event.target.value)} /></label>
-            <label>Teléfono / WhatsApp<input value={form.providerPhone} onChange={(event) => set("providerPhone", event.target.value)} /></label>
+            <label>Nombre del negocio<input value={form.providerName} onChange={(event) => set("providerName", event.target.value)} placeholder={form.title} /><Hint>Nombre con el que trabajamos con él. Vacío = se usa el título.</Hint></label>
+            <label>Email<input type="email" value={form.providerEmail} onChange={(event) => set("providerEmail", event.target.value)} placeholder="reservas@hotel.com" /><Hint>Para contactarlo y darle acceso a su panel (pestaña «Socios»).</Hint></label>
+            <label>Teléfono / WhatsApp<input value={form.providerPhone} onChange={(event) => set("providerPhone", event.target.value)} placeholder="+591 7..." /><Hint>Con código de país.</Hint></label>
           </div>
         )}
       </fieldset>
 
       <fieldset>
-        <legend>Fotos ({media.length + newFiles.length}/{MAX_IMAGES}) · la primera es la portada</legend>
+        <legend>Fotos ({media.length + newFiles.length}/{MAX_IMAGES}) · la primera es la portada<Req /></legend>
+        <SectionHelp>Al menos 1 foto, hasta {MAX_IMAGES} (JPG, PNG o WebP; se optimizan solas). La primera es la portada de la tarjeta y de la ficha: ordénalas con las flechas. Usa fotos propias del alojamiento con autorización del socio.</SectionHelp>
         <div className="admin-photos editable">
           {media.map((item, index) => item.public_url && (
             <figure key={item.id}>
@@ -568,7 +583,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
 
       <fieldset>
         <legend>Traducciones (opcional)</legend>
-        <p className="muted">Si las dejas vacías, la oferta se muestra en español en /en y /fr.</p>
+        <SectionHelp>Si las dejas vacías, la oferta se muestra en español en /en y /fr.</SectionHelp>
         <div className="admin-form-grid">
           <label>Título en inglés<input value={form.enTitle} onChange={(event) => set("enTitle", event.target.value)} /></label>
           <label>Título en francés<input value={form.frTitle} onChange={(event) => set("frTitle", event.target.value)} /></label>
@@ -582,4 +597,19 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
       <button className="dark-button form-button" disabled={saving}><Save size={16} /> {saving ? "Guardando..." : "Guardar oferta"}</button>
     </form>
   );
+}
+
+/** Help text under a field: what to write and where the traveler sees it. */
+function Hint({ children }: { children: ReactNode }) {
+  return <small className="field-hint">{children}</small>;
+}
+
+/** Marks a required field. */
+function Req() {
+  return <span className="req" aria-hidden="true"> *</span>;
+}
+
+/** Short explanation at the top of a form section. */
+function SectionHelp({ children }: { children: ReactNode }) {
+  return <p className="section-help">{children}</p>;
 }
