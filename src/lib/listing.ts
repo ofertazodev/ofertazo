@@ -34,6 +34,8 @@ export type Listing = {
   restrictions: string[];
   /** What Tripya negotiated for its travelers (welcome drink, gift...). */
   perks: string[];
+  /** What to bring or prepare before the trip (sunscreen, repellent...). */
+  recommendations: string[];
   propertyType: PropertyType | null;
   pricingUnit: PricingUnit;
   capacityMax: number | null;
@@ -45,6 +47,8 @@ export type Listing = {
   cancellationPolicy: string;
   checkInTime: string | null;
   checkOutTime: string | null;
+  /** Reception opening hours, e.g. "06:00 – 23:00". */
+  receptionHours: string | null;
   stayFrom: string | null;
   stayTo: string | null;
   address: string | null;

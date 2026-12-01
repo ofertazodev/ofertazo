@@ -50,7 +50,8 @@ function buildMessage(data: Handoff, locale: Locale, dict: Dictionary) {
     data.destination ? `${w.handoffDestination}: ${data.destination}` : "",
     data.check_in && data.check_out ? `${w.handoffDates}: ${date(data.check_in)} → ${date(data.check_out)}${data.nights ? ` (${data.nights} ${w.handoffNights})` : ""}` : "",
     data.adults ? `${w.handoffGuests}: ${guestsLabel({ adults: data.adults, children: data.children ?? 0, infants: data.infants ?? 0 }, dict.booking)}` : data.guests ? `${w.handoffGuests}: ${data.guests}` : "",
-    data.room?.name ? `${w.handoffRoom}: ${data.room.name}${data.room.total_minor ? ` (+ ${formatMoney(money(data.room.total_minor, data.currency_code), locale)})` : ""}` : "",
+    // The room's price is already part of the total: no "+ supplement" in the message.
+    data.room?.name ? `${w.handoffRoom}: ${data.room.name}` : "",
     data.extras?.length ? `${w.handoffExtras}: ${data.extras.map((extra) => extra.name).filter(Boolean).join(", ")}` : "",
     `${w.handoffTotal}: ${formatMoney(money(data.total_minor, data.currency_code), locale)}`,
     `${w.handoffName}: ${data.contact_name}`,

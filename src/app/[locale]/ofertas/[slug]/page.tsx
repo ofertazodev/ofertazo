@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Ban, BadgeCheck, Car, MessageCircle, CalendarDays, Check, ChevronRight, Clock, ExternalLink, Footprints, Gift, Home, MapPin, Moon, Navigation, Plus, Star, Users, X } from "lucide-react";
+import { Ban, BadgeCheck, Car, MessageCircle, CalendarDays, Check, ChevronRight, CircleCheck, Clock, ConciergeBell, ExternalLink, Footprints, Gift, Home, MapPin, Moon, Navigation, Plus, Star, Users, X } from "lucide-react";
 import { BookingQuickForm } from "@/components/offers/BookingQuickForm";
 import { Countdown } from "@/components/offers/Countdown";
 import { Gallery } from "@/components/offers/Gallery";
@@ -85,10 +85,12 @@ export default async function OfferPage({ params }: Props) {
     listing.propertyType && { icon: Home, label: t.propertyType, value: dict.propertyTypes[listing.propertyType] },
     !listing.propertyType && { icon: Home, label: t.propertyType, value: dict.types[listing.type] },
     listing.capacityMax !== null && { icon: Users, label: t.capacity, value: fmt(t.capacityValue, { n: listing.capacityMax }) },
-    listing.durationLabel && { icon: Moon, label: t.duration, value: listing.durationLabel },
-    listing.minNights > 1 && { icon: Moon, label: t.minNights, value: plural(listing.minNights, dict.common.nightsOne, dict.common.nights) },
+    // Accommodations show the minimum stay ("1 noche"); the short summary is for packages and tours.
+    listing.type !== "accommodation" && listing.durationLabel && { icon: Moon, label: t.duration, value: listing.durationLabel },
+    (listing.type === "accommodation" || listing.minNights > 1) && { icon: Moon, label: t.minNights, value: plural(listing.minNights, dict.common.nightsOne, dict.common.nights) },
     listing.checkInTime && { icon: Clock, label: t.checkIn, value: listing.checkInTime },
-    listing.checkOutTime && { icon: Clock, label: t.checkOut, value: listing.checkOutTime }
+    listing.checkOutTime && { icon: Clock, label: t.checkOut, value: listing.checkOutTime },
+    listing.receptionHours && { icon: ConciergeBell, label: t.reception, value: listing.receptionHours }
   ].filter((item): item is { icon: typeof Home; label: string; value: string } => Boolean(item));
 
   const jsonLd = {
@@ -224,6 +226,14 @@ export default async function OfferPage({ params }: Props) {
               <section>
                 <h2>{t.restrictions}</h2>
                 <ul className="check-list restrictions">{listing.restrictions.map((item) => <li key={item}><Ban size={16} /> {item}</li>)}</ul>
+              </section>
+            )}
+
+            {listing.recommendations.length > 0 && (
+              <section>
+                <h2>{t.recommendations}</h2>
+                <p className="muted">{t.recommendationsLead}</p>
+                <ul className="check-list recommendations">{listing.recommendations.map((item) => <li key={item}><CircleCheck size={16} /> {item}</li>)}</ul>
               </section>
             )}
 

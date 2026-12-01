@@ -9,7 +9,7 @@ import type { Dictionary } from "@/i18n/dictionaries/es";
 import { fmt, href, plural } from "@/i18n/format";
 import { getAttribution, track } from "@/lib/analytics";
 import { addDays, formatDate, nightsBetween, todayInBolivia } from "@/lib/dates";
-import type { Listing } from "@/lib/listing";
+import { priceUnitLabel, type Listing } from "@/lib/listing";
 import { addMoney, formatMoney, money, multiplyMoney, type Money } from "@/lib/money";
 import { supabase } from "@/lib/supabase-browser";
 import { clampGuests, GuestCounter, guestsLabel, type Guests } from "./GuestCounter";
@@ -60,6 +60,7 @@ export function BookingFlow({ listing, locale, dict, initial, whatsappSlot }: Pr
   }
 
   const people = guests.adults + guests.children;
+  const unit = priceUnitLabel(listing.pricingUnit, dict);
   // The chosen room, or (when it is too small for the group) the first room that fits.
   const fitsGroup = (option: { maxGuests: number | null }) => option.maxGuests === null || people <= option.maxGuests;
   const chosenRoom = listing.rooms.find((item) => item.id === roomId);
@@ -143,9 +144,8 @@ export function BookingFlow({ listing, locale, dict, initial, whatsappSlot }: Pr
       <dl>
         {checkIn && checkOut && nights > 0 && <><dt>{t.checkIn} → {t.checkOut}</dt><dd>{formatDate(checkIn, locale, { day: "numeric", month: "short" })} → {formatDate(checkOut, locale, { day: "numeric", month: "short" })} · {plural(nights, dict.common.nightsOne, dict.common.nights)}</dd></>}
         <dt>{t.guests}</dt><dd>{guestsLabel(guests, t)}</dd>
-        {room && <><dt>{t.room}</dt><dd>{room.name}</dd></>}
-        <dt>{t.base}</dt><dd>{formatMoney(estimate.base, locale)}</dd>
-        {estimate.roomTotal.amount > BigInt(0) && <><dt>{t.roomTotal}</dt><dd>{formatMoney(estimate.roomTotal, locale)}</dd></>}
+        {room && <><dt>{t.room}</dt><dd>{room.name}<br /><small>{formatMoney(addMoney(listing.promo, room.supplement), locale)} {unit}</small></dd></>}
+        <dt>{t.base}</dt><dd>{formatMoney(addMoney(estimate.base, estimate.roomTotal), locale)}</dd>
         {estimate.extras.amount > BigInt(0) && <><dt>{t.extrasTotal}</dt><dd>{formatMoney(estimate.extras, locale)}</dd></>}
       </dl>
       <div className="booking-total"><span>{t.total}</span><strong>{formatMoney(estimate.total, locale)}</strong></div>
@@ -188,14 +188,15 @@ export function BookingFlow({ listing, locale, dict, initial, whatsappSlot }: Pr
                   <legend>{t.chooseRoom}</legend>
                   {listing.rooms.map((option) => {
                     const tooSmall = !fitsGroup(option);
-                    const supplement = option.supplement.amount > BigInt(0) ? fmt(listing.pricingUnit === "per_night" ? t.roomSupplementNight : t.roomSupplement, { amount: formatMoney(option.supplement, locale) }) : t.roomIncluded;
+                    // Each room shows its own rate (Tripya price + its difference), never a "+ supplement".
+                    const roomRate = `${formatMoney(addMoney(listing.promo, option.supplement), locale)} ${unit}`;
                     return (
                       <label key={option.id} className={`room-option ${room?.id === option.id ? "active" : ""} ${tooSmall ? "disabled" : ""}`}>
                         <input type="radio" name="room" value={option.id} checked={room?.id === option.id} disabled={tooSmall} onChange={() => setRoomId(option.id)} />
                         <div className="room-option-head">
                           <span className="room-radio">{room?.id === option.id && <Check size={14} />}</span>
                           <strong>{option.name}</strong>
-                          <b>{supplement}</b>
+                          <b>{roomRate}</b>
                         </div>
                         <div className="room-option-body">
                           {option.imageUrl && <span className="room-photo"><Image src={option.imageUrl} alt={option.name} fill sizes="(max-width: 700px) 100vw, 220px" /></span>}

@@ -13,6 +13,7 @@ type TranslatedFields = Partial<Record<"title" | "description" | "booking_condit
   excludes?: string[];
   restrictions?: string[];
   perks?: string[];
+  recommendations?: string[];
   nearby_names?: string[];
   rooms?: Record<string, RoomTranslation>;
   itinerary?: DayTranslation[];
@@ -67,6 +68,9 @@ type OfferRow = {
     tripadvisor_review_count?: number | null;
     tripadvisor_url?: string | null;
     location_note?: string | null;
+    // Optional until the 20261130 migration is applied everywhere.
+    recommendations?: string[] | null;
+    reception_hours?: string | null;
     nearby_places?: unknown;
     room_options?: unknown;
     itinerary?: unknown;
@@ -149,6 +153,7 @@ function toListing(row: OfferRow, remaining: Map<string, number>, locale: Locale
     excludes: tr?.excludes?.length ? tr.excludes : strings(p.excludes),
     restrictions: tr?.restrictions?.length ? tr.restrictions : strings(p.restrictions),
     perks: tr?.perks?.length ? tr.perks : strings(p.perks),
+    recommendations: tr?.recommendations?.length ? tr.recommendations : strings(p.recommendations),
     propertyType: PROPERTY_TYPES.includes(p.property_type as PropertyType) ? (p.property_type as PropertyType) : null,
     pricingUnit: p.pricing_unit,
     capacityMax: p.capacity_max,
@@ -160,6 +165,7 @@ function toListing(row: OfferRow, remaining: Map<string, number>, locale: Locale
     cancellationPolicy: tr?.cancellation_policy || p.cancellation_policy,
     checkInTime: p.check_in_time,
     checkOutTime: p.check_out_time,
+    receptionHours: str(p.reception_hours),
     stayFrom: p.stay_available_from,
     stayTo: p.stay_available_to,
     address: p.address,

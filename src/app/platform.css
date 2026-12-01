@@ -237,7 +237,8 @@
 .price-main { flex-wrap:wrap; }
 .price-main span { width:100%; color:var(--ink); font-weight:700; }
 .price-main strong { color:var(--coral-dark); font:700 36px var(--font-display); letter-spacing:-0.35px; }
-.price-main small { margin-right:auto; }
+.price-main small { margin-right:auto; color:var(--ink); font-size:17px; font-weight:600; }
+
 .savings-badge { margin:4px 0 0; padding:8px 11px; border-radius:4px; background:var(--yellow); color:var(--ink); font-size:13px; font-weight:700; }
 .quick-form { display:grid; gap:12px; }
 .price-card .state-note { margin:0; }
@@ -463,7 +464,7 @@ button.admin-metric { text-align:left; cursor:pointer; }
   .sticky-book-bar > div { display:flex; flex-direction:column; margin-right:auto; line-height:1.15; }
   .sticky-book-bar s { color:#9aa1a0; font-size:11px; }
   .sticky-book-bar strong { color:var(--coral-dark); font:700 21px var(--font-display); }
-  .sticky-book-bar small { color:var(--muted); font-size:11px; }
+  .sticky-book-bar small { color:var(--ink); font-size:14px; font-weight:600; }
   .sticky-book-bar .whatsapp-inline span { display:none; }
   .sticky-book-bar .whatsapp-inline { padding:12px; }
   .sticky-book-bar .dark-button { min-height:46px; padding:0 16px; }
@@ -911,6 +912,7 @@ a.score-square:hover { transform:translateY(-3px); }
 @keyframes perks-wiggle { 0%,80%,100% { transform:none; } 85% { transform:rotate(-10deg); } 90% { transform:rotate(10deg); } 95% { transform:rotate(-5deg); } }
 .check-list.restrictions svg { color:var(--pine); }
 .check-list.excluded svg { color:var(--muted); }
+.check-list.recommendations svg { color:#1f9d55; }
 .location-note { display:inline-flex; align-items:center; gap:8px; margin:0 0 10px; padding:8px 12px; border-radius:99px; background:var(--cream); color:var(--ink); font-size:14px; font-weight:700; }
 .location-note svg { color:var(--coral); }
 .nearby { margin-top:18px; }

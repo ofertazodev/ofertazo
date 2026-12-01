@@ -32,7 +32,7 @@ const emptyForm = {
   address: "", latitude: "", longitude: "",
   sample: false, verified: false, verificationSummary: "", googleRating: "", googleReviewCount: "", googleMapsUrl: "",
   tripadvisorRating: "", tripadvisorReviewCount: "", tripadvisorUrl: "",
-  restrictions: "", perks: "", excludes: "", locationNote: "",
+  restrictions: "", perks: "", excludes: "", recommendations: "", receptionHours: "", locationNote: "",
   providerName: "", providerEmail: "", providerPhone: "",
   enTitle: "", enDescription: "", frTitle: "", frDescription: ""
 };
@@ -132,6 +132,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
         sample: Boolean(p.is_sample), verified: Boolean(p.verified_at), verificationSummary: String(p.verification_summary ?? ""), googleRating: p.google_rating?.toString() ?? "", googleReviewCount: p.google_review_count?.toString() ?? "", googleMapsUrl: String(p.google_maps_url ?? ""),
         tripadvisorRating: p.tripadvisor_rating?.toString() ?? "", tripadvisorReviewCount: p.tripadvisor_review_count?.toString() ?? "", tripadvisorUrl: String(p.tripadvisor_url ?? ""),
         restrictions: ((p.restrictions as string[] | null) ?? []).join("\n"), perks: ((p.perks as string[] | null) ?? []).join("\n"), excludes: ((p.excludes as string[] | null) ?? []).join("\n"), locationNote: String(p.location_note ?? ""),
+        recommendations: ((p.recommendations as string[] | null) ?? []).join("\n"), receptionHours: String(p.reception_hours ?? ""),
         providerName: p.provider?.trade_name ?? "", providerEmail: p.provider?.email ?? "", providerPhone: p.provider?.phone ?? "",
         enTitle: tr.en?.title ?? "", enDescription: tr.en?.description ?? "", frTitle: tr.fr?.title ?? "", frDescription: tr.fr?.description ?? ""
       });
@@ -259,6 +260,8 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
         restrictions: lines(form.restrictions),
         perks: lines(form.perks),
         excludes: lines(form.excludes),
+        recommendations: lines(form.recommendations),
+        reception_hours: textOrNull(form.receptionHours),
         location_note: textOrNull(form.locationNote),
         nearby_places: nearby.map((place) => ({ name: place.name.trim(), minutes: Number(place.minutes), mode: place.mode })),
         room_options: rooms.map((room) => ({
@@ -369,6 +372,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
           <label>Restricciones (una por línea)<textarea value={form.restrictions} onChange={(event) => set("restrictions", event.target.value)} placeholder={"Prohibido fumar en la habitación\nNo se admiten mascotas"} /></label>
           <label>No incluye (uno por línea)<textarea value={form.excludes} onChange={(event) => set("excludes", event.target.value)} placeholder={"Entradas a parques\nPropinas"} /></label>
         </div>
+        <label>Recomendaciones para el viajero (una por línea)<textarea value={form.recommendations} onChange={(event) => set("recommendations", event.target.value)} placeholder={"Protector solar y crema para la piel\nRepelente de insectos\nZapatos cómodos"} /></label>
         <div className="admin-form-grid">
           <label>Resumen corto<input value={form.durationLabel} onChange={(event) => set("durationLabel", event.target.value)} placeholder="Ej. 2 noches + desayuno" /></label>
           <label>Incluye (separado por comas)<input value={form.includes} onChange={(event) => set("includes", event.target.value)} placeholder="Desayuno, visita a bodega, transporte" /></label>
@@ -401,6 +405,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
           <label>Noches mínimas<input type="number" min={1} value={form.minNights} onChange={(event) => set("minNights", event.target.value)} /></label>
           <label>Noches máximas<input type="number" min={1} value={form.maxNights} onChange={(event) => set("maxNights", event.target.value)} placeholder="Sin límite" /><small>Igual a las mínimas = paquete con noches fijas.</small></label>
           <label>Check-in / check-out<span className="inline-pair"><input value={form.checkInTime} onChange={(event) => set("checkInTime", event.target.value)} placeholder="14:00" /><input value={form.checkOutTime} onChange={(event) => set("checkOutTime", event.target.value)} placeholder="11:00" /></span></label>
+          <label>Horario de recepción<input value={form.receptionHours} onChange={(event) => set("receptionHours", event.target.value)} placeholder="06:00 – 23:00" /></label>
         </div>
         <div className="admin-form-grid">
           <label>Fechas disponibles desde (llegada)<input type="date" value={form.stayFrom} onChange={(event) => set("stayFrom", event.target.value)} /></label>
@@ -432,7 +437,7 @@ export function OfferForm({ user, offerId, onClose, presetProviderId = null }: P
               <div className="admin-subcard" key={room.id}>
                 <div className="admin-form-grid four">
                   <label>Nombre<input value={room.name} onChange={(event) => update({ name: event.target.value })} placeholder="Habitación doble superior" /></label>
-                  <label>Suplemento (Bs)<input inputMode="decimal" value={room.supplement} onChange={(event) => update({ supplement: event.target.value })} placeholder="0" /></label>
+                  <label>Diferencia con el precio Tripya (Bs)<input inputMode="decimal" value={room.supplement} onChange={(event) => update({ supplement: event.target.value })} placeholder="0" /></label>
                   <label>Camas<input value={room.beds} onChange={(event) => update({ beds: event.target.value })} placeholder="1 cama queen" /></label>
                   <label>m² / máx. personas<span className="inline-pair"><input type="number" min={1} value={room.sizeM2} onChange={(event) => update({ sizeM2: event.target.value })} placeholder="m²" /><input type="number" min={1} value={room.maxGuests} onChange={(event) => update({ maxGuests: event.target.value })} placeholder="pers." /></span></label>
                 </div>
