@@ -51,11 +51,26 @@ export type PartnerUnit = {
   features: string[];
   description: string;
   sort_order: number;
+  /** The partner's normal price per night (management data, editable at any time). */
+  regular_price_minor: number | null;
+  is_available: boolean;
+  bedrooms: number | null;
+  bathrooms: number | null;
 };
 
 export type PartnerMedia = { id: string; listing_id: string; unit_id: string | null; storage_path: string; sort_order: number };
 
-export type ProposalItem = { id?: string; room_type: string | null; regular_price_minor: number; offered_price_minor: number; pricing_unit: PricingUnit };
+export type ProposalItem = {
+  id?: string;
+  room_type: string | null;
+  regular_price_minor: number;
+  offered_price_minor: number;
+  /** Tripya's counter-offer, if any. */
+  counter_price_minor: number | null;
+  /** Final price once both sides agreed. */
+  agreed_price_minor: number | null;
+  pricing_unit: PricingUnit;
+};
 
 export type PartnerProposal = {
   id: string;
@@ -68,6 +83,8 @@ export type PartnerProposal = {
   benefits: string;
   notes: string;
   admin_reply: string | null;
+  countered_at: string | null;
+  accepted_by: "partner" | "tripya" | null;
   created_at: string;
   partner_proposal_items: ProposalItem[];
 };
@@ -77,7 +94,7 @@ export type PartnerMessage = { id: string; proposal_id: string; author_role: "pa
 export const PARTNER_BUCKET = "partner-media";
 
 export const LISTING_SELECT = "id,provider_id,kind,name,destination_id,city_text,address,latitude,longitude,description,property_type,amenities,check_in_time,check_out_time,rules,duration_label,includes,excludes,itinerary,floors,status,product_id,updated_at";
-export const PROPOSAL_SELECT = "id,listing_id,provider_id,status,currency_code,valid_from,valid_to,benefits,notes,admin_reply,created_at,partner_proposal_items(id,room_type,regular_price_minor,offered_price_minor,pricing_unit)";
+export const PROPOSAL_SELECT = "id,listing_id,provider_id,status,currency_code,valid_from,valid_to,benefits,notes,admin_reply,countered_at,accepted_by,created_at,partner_proposal_items(id,room_type,regular_price_minor,offered_price_minor,counter_price_minor,agreed_price_minor,pricing_unit)";
 
 export const KIND_LABELS: Record<ListingKind, string> = { hotel: "Hotel / hostal", apartment: "Departamento o casa", package: "Paquete o tour" };
 
@@ -85,7 +102,7 @@ export const LISTING_STATUS: Record<ListingStatus, { label: string; tone: "draft
   draft: { label: "Borrador", tone: "draft" },
   submitted: { label: "Oferta enviada", tone: "wait" },
   negotiating: { label: "En negociación", tone: "talk" },
-  accepted: { label: "Aceptada", tone: "ok" },
+  accepted: { label: "Trato hecho · por publicar", tone: "ok" },
   published: { label: "Publicada por Tripya", tone: "ok" },
   rejected: { label: "No aceptada", tone: "no" }
 };
@@ -93,10 +110,26 @@ export const LISTING_STATUS: Record<ListingStatus, { label: string; tone: "draft
 export const PROPOSAL_STATUS: Record<ProposalStatus, string> = {
   sent: "Enviada · esperando respuesta",
   negotiating: "En negociación",
-  accepted: "Aceptada y publicada",
+  accepted: "Trato hecho",
   rejected: "No aceptada",
   withdrawn: "Retirada"
 };
+
+/** Proposals waiting for Tripya's answer or under negotiation. */
+export const isOpenProposal = (status: ProposalStatus) => status === "sent" || status === "negotiating";
+
+/** Tripya made a counter-offer the partner has not answered yet. */
+export const hasPendingCounter = (proposal: Pick<PartnerProposal, "status" | "countered_at" | "partner_proposal_items">) =>
+  proposal.status === "negotiating" && Boolean(proposal.countered_at) && proposal.partner_proposal_items.some((item) => item.counter_price_minor !== null);
+
+/** Price that counts for an item: agreed > Tripya's counter-offer > the partner's offer. */
+export const effectivePrice = (item: ProposalItem) => item.agreed_price_minor ?? item.counter_price_minor ?? item.offered_price_minor;
+
+/** Lowest normal price among the given units (the "desde" of a property). */
+export function lowestPrice(units: Pick<PartnerUnit, "regular_price_minor">[]): number | null {
+  const prices = units.map((unit) => unit.regular_price_minor).filter((price): price is number => typeof price === "number" && price > 0);
+  return prices.length ? Math.min(...prices) : null;
+}
 
 /** Drafts are editable only while Tripya is not reviewing them (same rule as RLS partner_listing_editable). */
 export const isEditable = (status: ListingStatus) => status === "draft" || status === "rejected";
@@ -138,7 +171,9 @@ export function partnerError(message: string): string {
     invalid_status: "Esta oferta ya está en revisión. Espera la respuesta de Tripya.",
     not_allowed: "No tienes permiso para hacer esto.",
     status_changes_only_through_functions: "Esta acción no está permitida.",
-    text_too_long: "El texto es demasiado largo."
+    text_too_long: "El texto es demasiado largo.",
+    no_counter_offer: "Tripya todavía no te hizo una contraoferta.",
+    invalid_units: "Elige al menos una habitación."
   };
   const key = Object.keys(known).find((candidate) => message.includes(candidate));
   return key ? known[key] : "No pudimos guardar. Inténtalo de nuevo.";

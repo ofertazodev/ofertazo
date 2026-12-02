@@ -64,3 +64,17 @@ Registro de decisiones de Ofertazo Travel.
   - El QR se genera con `uqr` (sin dependencias, licencia MIT), porque escribir un codificador propio no se justifica.
   - «Descargar PDF» usa Guardar como PDF del navegador con una hoja de impresión, sin librería de PDF.
 - **Consecuencia:** el ticket no prueba por sí solo que una reserva sea válida. El alojamiento debe comprobar el código con Tripya.
+
+## ADR-0009: Panel de socios como herramienta de gestión, con contraofertas
+
+- **Estado:** aceptada (2026-12-03)
+- **Contexto:** los socios (dueños de hoteles o de varios departamentos) quieren administrar todas sus propiedades en Tripya aunque no estén publicadas. Desde ahí eligen qué ofrecer y a qué precio. Tripya negocia: acepta el precio, hace una contraoferta concreta («te lo pago a Bs 80») o rechaza. Solo se publica lo que ambos aceptaron.
+- **Decisión:**
+  - Cada habitación o departamento (`partner_units`) guarda el precio normal del socio (`regular_price_minor`), si está disponible (`is_available`) y, en departamentos, dormitorios y baños.
+  - El precio y la disponibilidad son datos de gestión: el socio los cambia en cualquier momento, también durante la revisión o tras publicar, con `set_partner_unit_inventory()`. El resto de datos sigue bloqueado mientras Tripya revisa.
+  - Contraoferta estructurada: `counter_partner_proposal()` (solo admin) guarda un precio por ítem en `counter_price_minor` y deja un mensaje en el chat. El socio la acepta con un clic con `accept_partner_counter()`: el precio queda fijado en `agreed_price_minor` y el estado pasa a `accepted` («trato hecho, por publicar»). Si no le conviene, responde con una nueva propuesta, que reemplaza a la anterior.
+  - `publish_partner_proposal()` publica con los precios acordados. Si el admin acepta el precio del socio, ese pasa a ser el acordado. La regla de siempre se mantiene: solo el admin publica.
+  - Al publicar también se aceptan fotos con URL `http://127.0.0.1` o `http://localhost`, para poder probar el flujo completo con Supabase local. La función sigue siendo exclusiva del admin.
+  - No se crearon tablas ni estados nuevos. Se añadieron columnas a las tablas del ADR-0007, y quién aceptó queda en `partner_proposals.accepted_by`.
+- **Consecuencia:** la disponibilidad del socio todavía no bloquea reservas en la página pública. Es información para el socio y para Tripya, igual que el inventario diario pendiente del ADR-0007.
+- **Pruebas:** `supabase/tests/partner_negotiation_smoke.sql` (12 comprobaciones, siempre revertidas).

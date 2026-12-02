@@ -65,6 +65,7 @@ Las migraciones iniciales ya fueron aplicadas al proyecto remoto mediante `npx s
 - **Negociación:** `partner_proposals` y `partner_proposal_items` (precio normal y precio para Tripya en centavos, por tipo de habitación), más el chat `partner_messages` (Realtime).
 - **Acceso:** `partner_invites`, `grant_partner_access()`, `revoke_partner_access()`, `partner_me()`, `partner_access_list()`.
 - **Flujo:** `submit_partner_proposal()` (socio), `withdraw_partner_proposal()` (socio), `decide_partner_proposal()` (admin: negociar o rechazar) y `publish_partner_proposal()` (solo admin, el único camino a la página).
+- **Gestión y contraofertas (ADR-0009):** `partner_units` guarda `regular_price_minor`, `is_available`, `bedrooms` y `bathrooms`, editables siempre con `set_partner_unit_inventory()`. `partner_proposal_items` guarda `counter_price_minor` (contraoferta de Tripya, con `counter_partner_proposal()`) y `agreed_price_minor` (fijado por `accept_partner_counter()` o al publicar). `partner_proposals` guarda `countered_at` y `accepted_by`.
 - **Endurecimiento:** escritura de `products`, `offers`, `product_media` e `inventory_units` solo para admins; `providers` solo lo leen su dueño y los admins.
 
 ## Mis viajes

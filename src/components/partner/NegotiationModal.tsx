@@ -3,29 +3,50 @@
 import { FormEvent, useMemo, useState } from "react";
 import { ArrowRight, Handshake, Info } from "lucide-react";
 import { Modal } from "@/components/site/Modal";
-import { formatBs, inputToMinor, partnerError, type PartnerListing, type PartnerUnit, type PricingUnit } from "@/lib/partner";
+import { effectivePrice, formatBs, inputToMinor, lowestPrice, minorToInput, partnerError, type PartnerListing, type PartnerProposal, type PartnerUnit, type PricingUnit } from "@/lib/partner";
 import { supabase } from "@/lib/supabase-browser";
 import { PartnerLlama } from "./PartnerLlama";
 
-type Row = { roomType: string | null; label: string; rooms: number; regular: string; offered: string; unit: PricingUnit };
+type Row = { roomType: string | null; label: string; rooms: number; available: number; regular: string; offered: string; unit: PricingUnit; include: boolean };
 
 const UNIT_LABEL: Record<PricingUnit, string> = { per_night: "por noche", per_person: "por persona", per_stay: "por estadía / paquete" };
 
-/** "¡Negociemos!": the partner proposes its best price, dates and perks. Tripya answers: accept and publish, negotiate or decline. */
-export function NegotiationModal({ listing, units, onClose, onSent }: { listing: PartnerListing; units: PartnerUnit[]; onClose: () => void; onSent: () => void }) {
+type Props = {
+  listing: PartnerListing;
+  units: PartnerUnit[];
+  /** Last proposal: its prices, dates and perks are pre-filled (e.g. answering a counter-offer). */
+  previous?: PartnerProposal | null;
+  /** Offer only this room type (one click from a room). Undefined = every room type. */
+  onlyRoomType?: string | null;
+  onClose: () => void;
+  onSent: () => void;
+};
+
+/** "¡Negociemos!": the partner proposes its best price, dates and perks. Its normal prices come pre-filled from the portfolio. */
+export function NegotiationModal({ listing, units, previous, onlyRoomType, onClose, onSent }: Props) {
   const initialRows = useMemo<Row[]>(() => {
+    const previousPrice = (roomType: string | null) => {
+      const item = previous?.partner_proposal_items.find((candidate) => candidate.room_type === roomType);
+      return item ? minorToInput(effectivePrice(item)) : "";
+    };
     if (listing.kind === "hotel") {
-      const types = new Map<string, number>();
-      for (const unit of units) if (unit.room_type) types.set(unit.room_type, (types.get(unit.room_type) ?? 0) + 1);
-      return [...types.entries()].map(([type, rooms]) => ({ roomType: type, label: `Habitación ${type}`, rooms, regular: "", offered: "", unit: "per_night" }));
+      const types = new Map<string, PartnerUnit[]>();
+      for (const unit of units) if (unit.room_type) types.set(unit.room_type, [...(types.get(unit.room_type) ?? []), unit]);
+      return [...types.entries()].map(([type, rooms]) => ({
+        roomType: type, label: `Habitación ${type}`, rooms: rooms.length, available: rooms.filter((room) => room.is_available).length,
+        regular: minorToInput(lowestPrice(rooms)), offered: previousPrice(type), unit: "per_night",
+        include: onlyRoomType === undefined ? rooms.some((room) => room.is_available) : type === onlyRoomType
+      }));
     }
-    if (listing.kind === "apartment") return [{ roomType: null, label: "Alojamiento completo", rooms: 1, regular: "", offered: "", unit: "per_night" }];
-    return [{ roomType: null, label: listing.name, rooms: 1, regular: "", offered: "", unit: "per_person" }];
-  }, [listing, units]);
+    if (listing.kind === "apartment") {
+      return [{ roomType: null, label: "Alojamiento completo", rooms: 1, available: units.filter((unit) => unit.is_available).length, regular: minorToInput(lowestPrice(units)), offered: previousPrice(null), unit: "per_night", include: true }];
+    }
+    return [{ roomType: null, label: listing.name, rooms: 1, available: 1, regular: "", offered: previousPrice(null), unit: "per_person", include: true }];
+  }, [listing, units, previous, onlyRoomType]);
   const [rows, setRows] = useState<Row[]>(initialRows);
-  const [validFrom, setValidFrom] = useState("");
-  const [validTo, setValidTo] = useState("");
-  const [benefits, setBenefits] = useState("");
+  const [validFrom, setValidFrom] = useState(previous?.valid_from ?? "");
+  const [validTo, setValidTo] = useState(previous?.valid_to ?? "");
+  const [benefits, setBenefits] = useState(previous?.benefits ?? "");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -37,8 +58,9 @@ export function NegotiationModal({ listing, units, onClose, onSent }: { listing:
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!supabase) return;
-    const items = rows.map((row) => ({ room_type: row.roomType, regular_price_minor: inputToMinor(row.regular), offered_price_minor: inputToMinor(row.offered), pricing_unit: row.unit }));
-    if (items.length === 0) { setError("Primero indica el tipo de tus habitaciones."); return; }
+    if (rows.length === 0) { setError("Primero indica el tipo de tus habitaciones."); return; }
+    const items = rows.filter((row) => row.include).map((row) => ({ room_type: row.roomType, regular_price_minor: inputToMinor(row.regular), offered_price_minor: inputToMinor(row.offered), pricing_unit: row.unit }));
+    if (items.length === 0) { setError("Marca al menos una habitación para ofrecer."); return; }
     if (items.some((item) => !item.regular_price_minor || !item.offered_price_minor)) { setError("Completa tu precio normal y el precio para Tripya (solo números, ej. 350 o 350.50)."); return; }
     if (items.some((item) => (item.offered_price_minor ?? 0) > (item.regular_price_minor ?? 0))) { setError("El precio para Tripya no puede ser mayor que tu precio normal."); return; }
     if (validFrom && validTo && validTo < validFrom) { setError("La fecha de fin debe ser posterior a la de inicio."); return; }
@@ -74,19 +96,22 @@ export function NegotiationModal({ listing, units, onClose, onSent }: { listing:
           const offered = inputToMinor(row.offered);
           const pct = regular && offered && offered <= regular ? Math.round((1 - offered / regular) * 100) : null;
           return (
-            <div className="price-row" key={row.label}>
+            <div className={`price-row ${row.include ? "" : "excluded"}`} key={row.label}>
               <div className="price-row-head">
-                <strong>{row.label}</strong>
-                {listing.kind === "hotel" && <small>{row.rooms} {row.rooms === 1 ? "habitación" : "habitaciones"}</small>}
+                {listing.kind === "hotel"
+                  ? <label className="price-row-include"><input type="checkbox" checked={row.include} onChange={(event) => update(index, { include: event.target.checked })} /> <strong>{row.label}</strong></label>
+                  : <strong>{row.label}</strong>}
+                {listing.kind === "hotel" && <small>{row.available} de {row.rooms} {row.rooms === 1 ? "habitación disponible" : "habitaciones disponibles"}</small>}
+                {listing.kind === "apartment" && row.available === 0 && <small className="warn">Marcado como no disponible</small>}
                 {listing.kind === "package"
                   ? <select value={row.unit} onChange={(event) => update(index, { unit: event.target.value as PricingUnit })} aria-label="El precio es"><option value="per_person">por persona</option><option value="per_stay">por paquete completo</option></select>
                   : <small>{UNIT_LABEL[row.unit]}</small>}
               </div>
-              <div className="price-row-fields">
+              {row.include && <div className="price-row-fields">
                 <label>Tu precio normal (Bs)<input inputMode="decimal" required value={row.regular} onChange={(event) => update(index, { regular: event.target.value })} placeholder="400" /></label>
                 <label>Tu mejor precio para Tripya (Bs)<input inputMode="decimal" required value={row.offered} onChange={(event) => update(index, { offered: event.target.value })} placeholder="320" /></label>
                 <span className={`price-row-pct ${pct ? "on" : ""}`}>{pct !== null ? `-${pct}%` : "—"}{offered ? <small>{formatBs(offered)}</small> : null}</span>
-              </div>
+              </div>}
             </div>
           );
         })}

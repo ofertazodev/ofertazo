@@ -1,17 +1,27 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, BedDouble, Building2, ChevronRight, Home, LogOut, Map, MessageCircle, Plus } from "lucide-react";
+import { ArrowRight, BedDouble, Building2, ChevronRight, Handshake, Home, LogOut, Map, MessageCircle, Plus } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase-browser";
-import { KIND_LABELS, LISTING_SELECT, LISTING_STATUS, type ListingKind, type PartnerListing, type PartnerProfile } from "@/lib/partner";
+import {
+  KIND_LABELS, LISTING_SELECT, LISTING_STATUS, formatBs, hasPendingCounter, lowestPrice,
+  type ListingKind, type PartnerListing, type PartnerProfile, type PartnerProposal, type PartnerUnit
+} from "@/lib/partner";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { LlamaLoader, TripyaLogo } from "@/components/site/TripyaLogo";
 import { ListingEditor } from "./ListingEditor";
 import { PartnerLlama } from "./PartnerLlama";
+import type { MapPoint } from "./PortfolioMap";
 
-type Screen = { name: "home" } | { name: "new" } | { name: "listing"; id: string };
+const PortfolioMap = dynamic(() => import("./PortfolioMap"), { ssr: false });
+
+type Screen = { name: "home" } | { name: "new" } | { name: "listing"; id: string; step?: number };
+type PortfolioUnit = Pick<PartnerUnit, "id" | "is_available" | "regular_price_minor" | "room_type">;
+type PortfolioListing = PartnerListing & { partner_units: PortfolioUnit[] };
+type OpenProposal = Pick<PartnerProposal, "id" | "listing_id" | "status" | "countered_at" | "partner_proposal_items">;
 
 const KIND_ICONS: Record<ListingKind, typeof Home> = { hotel: Building2, apartment: Home, package: Map };
 const KIND_HINTS: Record<ListingKind, string> = {
@@ -161,12 +171,18 @@ function NotPartner({ email }: { email: string }) {
 
 function PartnerShell({ user, partner }: { user: User; partner: PartnerProfile }) {
   const [screen, setScreen] = useState<Screen>({ name: "home" });
-  const [listings, setListings] = useState<PartnerListing[] | null>(null);
+  const [listings, setListings] = useState<PortfolioListing[] | null>(null);
+  const [proposals, setProposals] = useState<OpenProposal[]>([]);
 
   const load = useCallback(async () => {
     if (!supabase) return;
-    const { data } = await supabase.from("partner_listings").select(LISTING_SELECT).eq("provider_id", partner.id).order("updated_at", { ascending: false });
-    setListings((data ?? []) as PartnerListing[]);
+    const [l, p] = await Promise.all([
+      supabase.from("partner_listings").select(`${LISTING_SELECT},partner_units(id,is_available,regular_price_minor,room_type)`).eq("provider_id", partner.id).order("updated_at", { ascending: false }),
+      supabase.from("partner_proposals").select("id,listing_id,status,countered_at,partner_proposal_items(id,room_type,regular_price_minor,offered_price_minor,counter_price_minor,agreed_price_minor,pricing_unit)")
+        .eq("provider_id", partner.id).eq("status", "negotiating")
+    ]);
+    setListings((l.data ?? []) as unknown as PortfolioListing[]);
+    setProposals((p.data ?? []) as OpenProposal[]);
   }, [partner.id]);
 
   useEffect(() => { void load(); }, [load]);
@@ -184,29 +200,49 @@ function PartnerShell({ user, partner }: { user: User; partner: PartnerProfile }
         </div>
       </nav>
       <section className="shell partner-content">
-        {screen.name === "home" && <PartnerHome partner={partner} listings={listings} onOpen={(id) => go({ name: "listing", id })} onNew={() => go({ name: "new" })} />}
+        {screen.name === "home" && <PartnerHome partner={partner} listings={listings} proposals={proposals} onOpen={(id, step) => go({ name: "listing", id, step })} onNew={() => go({ name: "new" })} />}
         {screen.name === "new" && <NewListing partner={partner} onCancel={() => go({ name: "home" })} onCreated={(id) => go({ name: "listing", id })} />}
-        {screen.name === "listing" && <ListingEditor listingId={screen.id} partner={partner} onBack={() => go({ name: "home" })} />}
+        {screen.name === "listing" && <ListingEditor key={`${screen.id}-${screen.step ?? 0}`} listingId={screen.id} initialStep={screen.step} partner={partner} onBack={() => go({ name: "home" })} />}
       </section>
     </main>
   );
 }
 
-function PartnerHome({ partner, listings, onOpen, onNew }: { partner: PartnerProfile; listings: PartnerListing[] | null; onOpen: (id: string) => void; onNew: () => void }) {
+const OFFER_STEP = 3;
+const DETAILS_STEP = 1;
+
+function PartnerHome({ partner, listings, proposals, onOpen, onNew }: {
+  partner: PartnerProfile; listings: PortfolioListing[] | null; proposals: OpenProposal[]; onOpen: (id: string, step?: number) => void; onNew: () => void;
+}) {
   const name = partner.contact_name?.split(/[ (]/)[0] || partner.trade_name;
-  const pending = listings?.find((listing) => listing.status === "negotiating");
+  const counters = proposals.filter(hasPendingCounter);
+  const counterFor = (listingId: string) => counters.find((proposal) => proposal.listing_id === listingId);
   const draft = listings?.find((listing) => listing.status === "draft");
-  const tip = !listings ? "Un momento, estoy buscando tus alojamientos..."
-    : listings.length === 0 ? "Empecemos registrando tu primer alojamiento o paquete. Te guío en cada paso."
-    : pending ? `Tenemos una negociación abierta sobre «${pending.name}». Entra para ver los mensajes.`
-    : draft ? `«${draft.name}» está en borrador. Completa sus fotos y envíanos tu oferta.`
-    : "Todo al día. Puedes registrar otro alojamiento o paquete cuando quieras.";
-  const steps = [
-    { title: "Registra tu alojamiento", text: "Hotel, departamento o paquete turístico." },
-    { title: "Sube fotos y datos", text: "Habitación por habitación, con lo que ofrece cada una." },
-    { title: "Envíanos tu oferta", text: "Tu mejor precio para Tripya, fechas y beneficios." },
-    { title: "Negociamos", text: "Si nos convence la publicamos; si no, lo hablamos por chat." }
-  ];
+  const counterListing = counters.length ? listings?.find((listing) => listing.id === counters[0].listing_id) : undefined;
+  const tip = !listings ? "Un momento, estoy buscando tus propiedades..."
+    : listings.length === 0 ? "Empecemos registrando tu primera propiedad o paquete. Te guío en cada paso."
+    : counterListing ? `Tripya te hizo una contraoferta por «${counterListing.name}». Revísala y acéptala con un clic.`
+    : listings.some((listing) => listing.status === "negotiating") ? "Tienes una negociación abierta. Entra para ver los mensajes."
+    : draft ? `«${draft.name}» todavía no se la ofreciste a Tripya. Ponle tu precio y envíala.`
+    : "Todo al día. Puedes registrar otra propiedad cuando quieras.";
+
+  const stats = useMemo(() => {
+    const units = (listings ?? []).filter((listing) => listing.kind !== "package").flatMap((listing) => listing.partner_units);
+    return {
+      properties: listings?.length ?? 0,
+      available: units.filter((unit) => unit.is_available).length,
+      units: units.length,
+      negotiating: (listings ?? []).filter((listing) => ["submitted", "negotiating", "accepted"].includes(listing.status)).length,
+      published: (listings ?? []).filter((listing) => listing.status === "published").length
+    };
+  }, [listings]);
+
+  const points = useMemo<MapPoint[]>(() => (listings ?? [])
+    .filter((listing) => listing.latitude !== null && listing.longitude !== null)
+    .map((listing) => ({
+      id: listing.id, name: listing.name, latitude: Number(listing.latitude), longitude: Number(listing.longitude),
+      subtitle: `${KIND_LABELS[listing.kind]} · ${LISTING_STATUS[listing.status].label}`, tone: LISTING_STATUS[listing.status].tone
+    })), [listings]);
 
   return (
     <>
@@ -215,32 +251,88 @@ function PartnerHome({ partner, listings, onOpen, onNew }: { partner: PartnerPro
         <div>
           <p className="eyebrow warm">{partner.trade_name}</p>
           <h1>Tu panel de <em>socio Tripya.</em></h1>
-          <p className="muted">Aquí preparas tus alojamientos o paquetes y nos envías tus ofertas. Nada se publica sin que el equipo de Tripya lo revise y lo acepte.</p>
+          <p className="muted">Aquí administras todas tus propiedades: habitaciones, precios y disponibilidad. Que estén aquí no significa que estén publicadas: tú eliges cuáles ofrecer a Tripya y negociamos el precio.</p>
         </div>
       </div>
-      <ol className="partner-steps">{steps.map((step, index) => <li key={step.title}><span>{index + 1}</span><div><strong>{step.title}</strong><small>{step.text}</small></div></li>)}</ol>
+
+      {listings && listings.length > 0 && (
+        <div className="partner-stats">
+          <div><strong>{stats.properties}</strong><span>Propiedades</span></div>
+          <div><strong>{stats.available}<small> / {stats.units}</small></strong><span>Habitaciones o unidades disponibles</span></div>
+          <div><strong>{stats.negotiating}</strong><span>En negociación</span></div>
+          <div><strong>{stats.published}</strong><span>Publicadas en Tripya</span></div>
+        </div>
+      )}
+
+      {counters.map((proposal) => {
+        const listing = listings?.find((item) => item.id === proposal.listing_id);
+        if (!listing) return null;
+        const best = Math.min(...proposal.partner_proposal_items.map((item) => item.counter_price_minor ?? item.offered_price_minor));
+        return (
+          <button key={proposal.id} className="counter-banner" onClick={() => onOpen(listing.id, OFFER_STEP)}>
+            <Handshake size={22} />
+            <span><strong>Contraoferta de Tripya: «{listing.name}»</strong><small>Te proponemos desde {formatBs(best)}. Acéptala con un clic o propón otro precio.</small></span>
+            <ChevronRight size={18} />
+          </button>
+        );
+      })}
 
       <div className="partner-section-head">
-        <h2>Mis alojamientos y paquetes</h2>
-        <button className="dark-button" onClick={onNew}><Plus size={16} /> Registrar nuevo</button>
+        <h2>Mis propiedades</h2>
+        <button className="dark-button" onClick={onNew}><Plus size={16} /> Registrar nueva</button>
       </div>
       {!listings ? <LlamaLoader /> : listings.length === 0 ? (
-        <button className="partner-empty" onClick={onNew}><BedDouble size={28} /><strong>Registra tu primer alojamiento o paquete</strong><span>Te tomará unos minutos.</span></button>
+        <>
+          <ol className="partner-steps">
+            {[
+              { title: "Registra tus propiedades", text: "Hoteles, departamentos o paquetes, con sus habitaciones." },
+              { title: "Precio y disponibilidad", text: "Lo actualizas cuando quieras: es tu herramienta de gestión." },
+              { title: "Ofrécelas a Tripya", text: "Con un clic: tus datos ya están cargados, solo pones el precio." },
+              { title: "Negociamos", text: "Aceptamos, te hacemos una contraoferta o lo hablamos por chat." }
+            ].map((step, index) => <li key={step.title}><span>{index + 1}</span><div><strong>{step.title}</strong><small>{step.text}</small></div></li>)}
+          </ol>
+          <button className="partner-empty" onClick={onNew}><BedDouble size={28} /><strong>Registra tu primera propiedad o paquete</strong><span>Te tomará unos minutos.</span></button>
+        </>
       ) : (
-        <div className="partner-cards">
-          {listings.map((listing) => {
-            const Icon = KIND_ICONS[listing.kind];
-            const status = LISTING_STATUS[listing.status];
-            return (
-              <button key={listing.id} className="partner-card" onClick={() => onOpen(listing.id)}>
-                <span className="partner-card-icon"><Icon size={22} /></span>
-                <span className="partner-card-body"><strong>{listing.name}</strong><small>{KIND_LABELS[listing.kind]}{listing.city_text ? ` · ${listing.city_text}` : ""}</small></span>
-                <span className={`partner-chip ${status.tone}`}>{status.label}</span>
-                <ChevronRight size={18} />
-              </button>
-            );
-          })}
-        </div>
+        <>
+          {points.length > 0 && <div className="portfolio-map-wrap"><PortfolioMap points={points} onOpen={(id) => onOpen(id)} /></div>}
+          <div className="partner-cards">
+            {listings.map((listing) => {
+              const Icon = KIND_ICONS[listing.kind];
+              const status = LISTING_STATUS[listing.status];
+              const units = listing.partner_units;
+              const available = units.filter((unit) => unit.is_available).length;
+              const price = lowestPrice(units);
+              const counter = counterFor(listing.id);
+              const canOffer = listing.status === "draft" || listing.status === "rejected";
+              return (
+                <div key={listing.id} className="partner-card portfolio-card">
+                  <button className="portfolio-card-main" onClick={() => onOpen(listing.id)}>
+                    <span className="partner-card-icon"><Icon size={22} /></span>
+                    <span className="partner-card-body">
+                      <strong>{listing.name}</strong>
+                      <small>{KIND_LABELS[listing.kind]}{listing.city_text ? ` · ${listing.city_text}` : ""}</small>
+                      {listing.kind !== "package" && (
+                        <small className="portfolio-card-meta">
+                          {listing.kind === "hotel" ? `${available} de ${units.length} habitaciones disponibles` : available ? "Disponible" : "No disponible"}
+                          {price ? ` · desde ${formatBs(price)} / noche` : " · sin precio"}
+                        </small>
+                      )}
+                    </span>
+                    <span className={`partner-chip ${counter ? "talk" : status.tone}`}>{counter ? "Contraoferta" : status.label}</span>
+                    <ChevronRight size={18} />
+                  </button>
+                  <div className="portfolio-card-actions">
+                    {listing.kind !== "package" && <button className="ghost-button outlined" onClick={() => onOpen(listing.id, DETAILS_STEP)}>{listing.kind === "hotel" ? "Habitaciones" : "Precio y disponibilidad"}</button>}
+                    {counter
+                      ? <button className="dark-button" onClick={() => onOpen(listing.id, OFFER_STEP)}><Handshake size={15} /> Ver contraoferta</button>
+                      : canOffer && <button className="dark-button" onClick={() => onOpen(listing.id, OFFER_STEP)}><Handshake size={15} /> Ofrecer a Tripya</button>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
     </>
   );

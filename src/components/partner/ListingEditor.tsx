@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowLeft, ArrowRight, Check, Lock, Plus, Save, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Handshake, Lock, MessageCircle, PartyPopper, Plus, Save, Trash2, Undo2 } from "lucide-react";
 import { es } from "@/i18n/dictionaries/es";
 import { AMENITIES, type Amenity } from "@/lib/listing";
 import {
-  KIND_LABELS, LISTING_SELECT, LISTING_STATUS, PROPOSAL_SELECT, PROPOSAL_STATUS, formatBs, isEditable, partnerError,
+  KIND_LABELS, LISTING_SELECT, LISTING_STATUS, PROPOSAL_SELECT, PROPOSAL_STATUS, formatBs, hasPendingCounter, isEditable, isOpenProposal, partnerError,
   type PartnerListing, type PartnerMedia, type PartnerProfile, type PartnerProposal, type PartnerUnit
 } from "@/lib/partner";
 import { supabase } from "@/lib/supabase-browser";
@@ -23,13 +23,25 @@ type Destination = { id: string; name: string };
 const PROPERTY_OPTIONS = ["hotel", "boutique_hotel", "hostel", "ecolodge", "apartment", "house_villa", "cabin", "glamping"] as const;
 const lines = (value: string) => value.split("\n").map((line) => line.trim()).filter(Boolean);
 
+type OfferTarget = { roomType?: string | null };
+
+/** What is still missing before the listing can be offered to Tripya (same checks as submit_partner_proposal). */
+function missingForOffer(listing: PartnerListing, units: PartnerUnit[], media: PartnerMedia[]): string[] {
+  return [
+    media.length === 0 && "al menos una foto",
+    listing.kind === "hotel" && !units.some((unit) => unit.room_type) && "el tipo de tus habitaciones",
+    !listing.description.trim() && "la descripción"
+  ].filter(Boolean) as string[];
+}
+
 /** One listing: guided steps (data → rooms/unit/itinerary → photos → offer and negotiation). */
-export function ListingEditor({ listingId, partner, onBack }: { listingId: string; partner: PartnerProfile; onBack: () => void }) {
+export function ListingEditor({ listingId, partner, onBack, initialStep = 0 }: { listingId: string; partner: PartnerProfile; onBack: () => void; initialStep?: number }) {
   const [listing, setListing] = useState<PartnerListing | null>(null);
   const [units, setUnits] = useState<PartnerUnit[]>([]);
   const [media, setMedia] = useState<PartnerMedia[]>([]);
   const [proposals, setProposals] = useState<PartnerProposal[]>([]);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(initialStep);
+  const [offer, setOffer] = useState<OfferTarget | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -51,6 +63,10 @@ export function ListingEditor({ listingId, partner, onBack }: { listingId: strin
   const editable = isEditable(listing.status);
   const steps = ["Datos", listing.kind === "hotel" ? "Habitaciones" : listing.kind === "apartment" ? "El alojamiento" : "Itinerario", "Fotos", "Oferta"];
   const status = LISTING_STATUS[listing.status];
+  const missing = missingForOffer(listing, units, media);
+  const canSend = ["draft", "rejected", "negotiating"].includes(listing.status) && missing.length === 0;
+  const lastProposal = proposals.find((proposal) => isOpenProposal(proposal.status)) ?? null;
+  const openOffer = canSend ? (roomType: string | null) => setOffer({ roomType }) : undefined;
 
   return (
     <div className="listing-editor">
@@ -71,11 +87,11 @@ export function ListingEditor({ listingId, partner, onBack }: { listingId: strin
       </ol>
 
       {step === 0 && <DetailsStep listing={listing} editable={editable} onSaved={() => { void load(); setStep(1); }} />}
-      {step === 1 && listing.kind === "hotel" && <HotelBuilder listing={listing} units={units} media={media} editable={editable} onChange={() => void load()} />}
+      {step === 1 && listing.kind === "hotel" && <HotelBuilder listing={listing} units={units} media={media} editable={editable} onChange={() => void load()} onOffer={openOffer} />}
       {step === 1 && listing.kind === "apartment" && (
         <>
           <PartnerLlama message={<>Cuéntame cómo es tu alojamiento: cuántas personas entran, las camas y lo que tiene. Luego subimos las fotos de cada ambiente.</>} />
-          {units[0] ? <UnitForm unit={units[0]} units={units} listing={listing} media={media} editable={editable} onChange={() => void load()} /> : <LlamaLoader />}
+          {units[0] ? <UnitForm unit={units[0]} units={units} listing={listing} media={media} editable={editable} onChange={() => void load()} onOffer={openOffer} /> : <LlamaLoader />}
         </>
       )}
       {step === 1 && listing.kind === "package" && <ItineraryStep listing={listing} editable={editable} onSaved={() => { void load(); setStep(2); }} />}
@@ -88,7 +104,11 @@ export function ListingEditor({ listingId, partner, onBack }: { listingId: strin
           <div className="partner-actions"><button className="dark-button" onClick={() => setStep(3)}>Siguiente: mi oferta <ArrowRight size={16} /></button></div>
         </div>
       )}
-      {step === 3 && <OfferStep listing={listing} units={units} media={media} proposals={proposals} partner={partner} onChange={() => void load()} />}
+      {step === 3 && <OfferStep listing={listing} missing={missing} canSend={canSend} proposals={proposals} partner={partner} onOffer={() => setOffer({})} onChange={() => void load()} />}
+      {offer && (
+        <NegotiationModal listing={listing} units={units} previous={lastProposal} onlyRoomType={offer.roomType}
+          onClose={() => setOffer(null)} onSent={() => { setStep(3); void load(); }} />
+      )}
     </div>
   );
 }
@@ -218,20 +238,26 @@ function ItineraryStep({ listing, editable, onSaved }: { listing: PartnerListing
   );
 }
 
-function OfferStep({ listing, units, media, proposals, partner, onChange }: { listing: PartnerListing; units: PartnerUnit[]; media: PartnerMedia[]; proposals: PartnerProposal[]; partner: PartnerProfile; onChange: () => void }) {
-  const [negotiating, setNegotiating] = useState(false);
+function OfferStep({ listing, missing, canSend, proposals, partner, onOffer, onChange }: {
+  listing: PartnerListing; missing: string[]; canSend: boolean; proposals: PartnerProposal[]; partner: PartnerProfile; onOffer: () => void; onChange: () => void;
+}) {
   const [error, setError] = useState("");
-  const current = proposals.find((proposal) => proposal.status === "sent" || proposal.status === "negotiating") ?? proposals[0] ?? null;
-  const canSend = ["draft", "rejected", "negotiating"].includes(listing.status);
-  const missing = [
-    media.length === 0 && "al menos una foto",
-    listing.kind === "hotel" && !units.some((unit) => unit.room_type) && "el tipo de tus habitaciones",
-    !listing.description.trim() && "la descripción"
-  ].filter(Boolean) as string[];
+  const [busy, setBusy] = useState(false);
+  const current = proposals.find((proposal) => isOpenProposal(proposal.status)) ?? proposals[0] ?? null;
+  const counter = current && hasPendingCounter(current);
 
   async function withdraw() {
     if (!supabase || !current || !window.confirm("¿Retirar tu oferta? Podrás editar los datos y enviarla de nuevo.")) return;
     const { error: rpcError } = await supabase.rpc("withdraw_partner_proposal", { p_proposal_id: current.id });
+    if (rpcError) { setError(partnerError(rpcError.message)); return; }
+    onChange();
+  }
+
+  async function acceptCounter() {
+    if (!supabase || !current || !window.confirm("¿Aceptar la contraoferta de Tripya? Quedará como trato hecho y Tripya la publicará.")) return;
+    setBusy(true); setError("");
+    const { error: rpcError } = await supabase.rpc("accept_partner_counter", { p_proposal_id: current.id });
+    setBusy(false);
     if (rpcError) { setError(partnerError(rpcError.message)); return; }
     onChange();
   }
@@ -241,17 +267,41 @@ function OfferStep({ listing, units, media, proposals, partner, onChange }: { li
       {listing.status === "draft" || listing.status === "rejected" ? (
         <PartnerLlama variant="business" message={missing.length
           ? <>Antes de negociar me falta {missing.join(", ")}. Complétalo y vuelve aquí.</>
-          : <>¡Todo listo! Cuando quieras, envíanos tu mejor oferta y negociamos.</>} />
+          : <>¡Todo listo! Tus precios normales ya están cargados: solo pon tu mejor precio para Tripya.</>} />
+      ) : counter ? (
+        <PartnerLlama variant="business" message={<><strong>¡Tripya te hizo una contraoferta!</strong> Revísala abajo: puedes aceptarla con un clic o proponer otro precio.</>} />
       ) : listing.status === "negotiating" ? (
         <PartnerLlama variant="business" message={<>Estamos negociando tu oferta. Respóndenos en el chat o envía una nueva propuesta.</>} />
+      ) : listing.status === "accepted" ? (
+        <PartnerLlama message={<><strong>¡Trato hecho!</strong> El equipo de Tripya va a publicar tu oferta muy pronto.</>} />
       ) : listing.status === "published" ? (
         <PartnerLlama message={<><strong>¡Felicidades!</strong> Tripya publicó tu oferta.</>} />
       ) : (
         <PartnerLlama variant="business" message={<>Recibimos tu oferta y la estamos revisando. Te respondemos aquí mismo.</>} />
       )}
 
-      {canSend && (
-        <button className="dark-button cta negotiate-button" disabled={missing.length > 0} onClick={() => setNegotiating(true)}>
+      {counter && current && (
+        <div className="counter-card">
+          <p className="counter-card-kicker"><Handshake size={16} /> Contraoferta de Tripya</p>
+          <ul className="proposal-items">
+            {current.partner_proposal_items.map((item) => (
+              <li key={item.id ?? item.room_type ?? "item"}>
+                <span>{item.room_type ? `Habitación ${item.room_type}` : listing.name}</span>
+                <s title="Tu oferta">{formatBs(item.offered_price_minor)}</s>
+                <b>{formatBs(item.counter_price_minor ?? item.offered_price_minor)}</b>
+              </li>
+            ))}
+          </ul>
+          {current.admin_reply && <p className="proposal-reply">Tripya: {current.admin_reply}</p>}
+          <div className="partner-actions">
+            <button className="ghost-button outlined" disabled={busy} onClick={onOffer}><MessageCircle size={15} /> Proponer otro precio</button>
+            <button className="dark-button cta" disabled={busy} onClick={() => void acceptCounter()}><Check size={16} /> Aceptar contraoferta</button>
+          </div>
+        </div>
+      )}
+
+      {!counter && ["draft", "rejected", "negotiating"].includes(listing.status) && (
+        <button className="dark-button cta negotiate-button" disabled={!canSend} onClick={onOffer}>
           {listing.status === "negotiating" ? "Enviar una nueva propuesta" : "Enviar mi oferta a Tripya"} <ArrowRight size={17} />
         </button>
       )}
@@ -259,24 +309,23 @@ function OfferStep({ listing, units, media, proposals, partner, onChange }: { li
       {current && (
         <div className="proposal-card">
           <div className="proposal-card-head">
-            <strong>Tu última oferta</strong>
-            <span className={`partner-chip ${current.status === "accepted" ? "ok" : current.status === "rejected" ? "no" : current.status === "negotiating" ? "talk" : "wait"}`}>{PROPOSAL_STATUS[current.status]}</span>
+            <strong>{current.status === "accepted" ? <><PartyPopper size={16} /> Trato acordado</> : "Tu última oferta"}</strong>
+            <span className={`partner-chip ${current.status === "accepted" ? "ok" : current.status === "rejected" ? "no" : current.status === "negotiating" ? "talk" : "wait"}`}>{current.status === "accepted" && listing.status === "published" ? "Publicada" : PROPOSAL_STATUS[current.status]}</span>
           </div>
           <ul className="proposal-items">
             {current.partner_proposal_items.map((item) => (
-              <li key={item.id ?? item.room_type ?? "item"}><span>{item.room_type ? `Habitación ${item.room_type}` : listing.name}</span><s>{formatBs(item.regular_price_minor)}</s><b>{formatBs(item.offered_price_minor)}</b></li>
+              <li key={item.id ?? item.room_type ?? "item"}><span>{item.room_type ? `Habitación ${item.room_type}` : listing.name}</span><s>{formatBs(item.regular_price_minor)}</s><b>{formatBs(item.agreed_price_minor ?? item.offered_price_minor)}</b></li>
             ))}
           </ul>
           {(current.valid_from || current.valid_to) && <p className="muted">Fechas: {current.valid_from ?? "—"} → {current.valid_to ?? "—"}</p>}
           {current.benefits && <p className="muted">Beneficios: {current.benefits.split("\n").join(" · ")}</p>}
-          {current.admin_reply && <p className="proposal-reply">Tripya: {current.admin_reply}</p>}
-          {(current.status === "sent" || current.status === "negotiating") && <button className="ghost-button outlined" onClick={() => void withdraw()}><Undo2 size={15} /> Retirar oferta</button>}
+          {!counter && current.admin_reply && <p className="proposal-reply">Tripya: {current.admin_reply}</p>}
+          {isOpenProposal(current.status) && <button className="ghost-button outlined" onClick={() => void withdraw()}><Undo2 size={15} /> Retirar oferta</button>}
           {error && <p className="form-message">{error}</p>}
           <p className="field-label">Chat con Tripya</p>
           <ProposalThread proposalId={current.id} role="partner" partnerName={partner.trade_name} canWrite={current.status !== "withdrawn"} />
         </div>
       )}
-      {negotiating && <NegotiationModal listing={listing} units={units} onClose={() => setNegotiating(false)} onSent={onChange} />}
     </div>
   );
 }
