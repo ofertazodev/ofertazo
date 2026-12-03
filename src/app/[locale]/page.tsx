@@ -12,7 +12,7 @@ import { getDestinations, getListings } from "@/lib/catalog";
 import { hasCountdown, listingState } from "@/lib/listing";
 import { explorerInitial, type SearchParams } from "@/lib/search-params";
 
-// The accommodation search reads ?q=, ?in=, ?out=, ?g= from the URL, so it renders per request.
+// The search below the hero reads ?q=, ?in=, ?out=, ?g=, ?ver=, ?categoria= from the URL, so it renders per request.
 export const dynamic = "force-dynamic";
 
 const trustIcons: BrandIconName[] = ["verified", "fairPrice", "support"];
@@ -23,6 +23,9 @@ export default async function HomePage({ params, searchParams }: Props) {
   const { locale, dict } = await resolveLocale(params);
   const [listings, destinations, query] = await Promise.all([getListings(locale), getDestinations(locale), searchParams]);
   const initial = explorerInitial(query);
+  // The hero tabs choose what the list below the hero shows: stays (default), every offer (?ver=ofertas) or tours and getaways (?categoria=circuitos).
+  const view = initial.type === "trips" ? "trips" : query.ver === "ofertas" ? "offers" : "accommodation";
+  const listTitle = view === "trips" ? dict.home.tabTrips : view === "offers" ? dict.explorer.offersTitle : dict.explorer.accommodationsTitle;
   const t = dict.home;
 
   const flash = listings.filter((listing) => hasCountdown(listing) && listingState(listing) !== "ended").slice(0, 3);
@@ -32,7 +35,7 @@ export default async function HomePage({ params, searchParams }: Props) {
 
   return (
     <>
-      <HeroSearch locale={locale} dict={dict} suggestions={[
+      <HeroSearch locale={locale} dict={dict} initialTab={view} suggestions={[
         ...destinations.filter((destination) => listings.some((listing) => listing.destination?.slug === destination.slug)).map((destination) => ({ id: destination.slug, kind: "place" as const, label: destination.name })),
         ...listings.map((listing) => ({ id: listing.slug, kind: "offer" as const, label: listing.title, detail: listing.destination?.name }))
       ]} />
@@ -41,9 +44,9 @@ export default async function HomePage({ params, searchParams }: Props) {
 
       <section className="section shell" id="alojamientos">
         <div className="section-heading">
-          <div><h2>{dict.explorer.accommodationsTitle}</h2></div>
+          <div><h2>{listTitle}</h2></div>
         </div>
-        <OfferExplorer key={JSON.stringify(initial)} mode="accommodations" listings={listings} destinations={destinations} locale={locale} dict={dict} initial={initial} />
+        <OfferExplorer key={view + JSON.stringify(initial)} mode={view === "accommodation" ? "accommodations" : "offers"} listings={listings} destinations={destinations} locale={locale} dict={dict} initial={initial} />
       </section>
 
       {flash.length > 0 && (

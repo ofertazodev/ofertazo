@@ -15,13 +15,13 @@ import { todayInBolivia } from "@/lib/dates";
 // Christopher Crouzet, CC BY-SA 4.0, via Wikimedia Commons (credited on the photo).
 const HERO_IMAGE = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Reflection_on_the_Salar_de_Uyuni%2C_bolivia.jpg/1920px-Reflection_on_the_Salar_de_Uyuni%2C_bolivia.jpg";
 
-/** What "Buscar" (or clicking the tab) looks for: everything, only stays (searched on the home page) or tours + getaways. */
-type Tab = "offers" | "accommodation" | "trips";
+/** What "Buscar" (or clicking the tab) looks for: everything, only stays or tours + getaways; all shown in the list below the hero. */
+export type Tab = "offers" | "accommodation" | "trips";
 
-export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict: Dictionary; suggestions: Suggestion[] }) {
+export function HeroSearch({ locale, dict, suggestions, initialTab = "accommodation" }: { locale: Locale; dict: Dictionary; suggestions: Suggestion[]; initialTab?: Tab }) {
   const home = dict.home;
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("accommodation");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [destination, setDestination] = useState("");
   /** Slug of the place picked from the suggestions (cleared when the text changes). */
   const [place, setPlace] = useState("");
@@ -48,10 +48,11 @@ export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict
     if (checkIn) params.set("in", checkIn);
     if (checkOut) params.set("out", checkOut);
     track("search", { search_term: destination.trim() });
-    // Accommodations are searched on the home page itself; the rest in the full offer list.
+    // Every tab updates the list below the hero, on the home page itself.
+    if (target === "offers") params.set("ver", "ofertas");
     if (target === "trips") params.set("categoria", "circuitos");
     const qs = params.toString();
-    router.push(target === "accommodation" ? `${href(locale, "/")}${qs ? `?${qs}` : ""}#alojamientos` : `${href(locale, "/ofertas")}${qs ? `?${qs}` : ""}`);
+    router.push(`${href(locale, "/")}${qs ? `?${qs}` : ""}#alojamientos`);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
