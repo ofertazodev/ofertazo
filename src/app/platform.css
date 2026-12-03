@@ -210,6 +210,14 @@
 .offer-body section:first-child { padding-top:0; }
 .offer-body h2 { margin:0 0 14px; font:600 22px var(--font-display); letter-spacing:-0.21px; }
 .offer-body h2 + .prose + h2 { margin-top:24px; }
+/* Content starts right under its title (no browser default margin stacked on the h2 margin). */
+.offer-body section { padding:20px 0; }
+.offer-body h2 { margin-bottom:10px; }
+.offer-body h2 + :is(p,ul,ol,dl,div) { margin-top:0; }
+.offer-body section > p:last-child { margin-bottom:0; }
+.offer-body h2 + p.muted:has(+ ul) { margin-bottom:10px; }
+.offer-body .prose + h2 { margin-top:20px; }
+.offer-body section > p.muted:has(> svg:first-child) { display:flex; align-items:center; gap:6px; margin:0 0 10px; }
 .prose { margin:0; color:#33454d; font-size:15px; line-height:1.7; white-space:pre-line; }
 .detail-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:0; }
 .detail-grid div { display:grid; grid-template-columns:auto 1fr; column-gap:10px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:6px; }
