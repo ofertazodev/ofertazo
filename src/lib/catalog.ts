@@ -8,7 +8,7 @@ import { getServerSupabase } from "./supabase-server";
 type RoomTranslation = { name?: string; description?: string; beds?: string; features?: string[] };
 type DayTranslation = { title?: string; description?: string; overnight?: string };
 /** Per-locale overrides of the Spanish content. Lists replace the Spanish list; nearby names and itinerary days go by position, rooms by id. */
-type TranslatedFields = Partial<Record<"title" | "description" | "booking_conditions" | "cancellation_policy" | "name" | "duration_label" | "location_note", string>> & {
+type TranslatedFields = Partial<Record<"title" | "description" | "booking_conditions" | "cancellation_policy" | "name" | "duration_label" | "location_note" | "verification_summary", string>> & {
   includes?: string[];
   excludes?: string[];
   restrictions?: string[];
@@ -172,7 +172,7 @@ function toListing(row: OfferRow, remaining: Map<string, number>, locale: Locale
     latitude: p.latitude === null ? null : Number(p.latitude),
     longitude: p.longitude === null ? null : Number(p.longitude),
     verified: Boolean(p.verified_at),
-    verificationSummary: p.verification_summary,
+    verificationSummary: tr?.verification_summary || p.verification_summary,
     googleRating: p.google_rating === null ? null : Number(p.google_rating),
     googleReviewCount: p.google_review_count,
     googleMapsUrl: p.google_maps_url,
