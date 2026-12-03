@@ -470,7 +470,6 @@ export const ko: Dictionary = {
     problemText: "예약 번호와 함께 WhatsApp으로 연락해 주세요. 숙소와 확인하고 해결 방법을 함께 찾아드릴게요."
   },
   help: {
-    eyebrow: "도움말",
     title: "예약 관련 도움이 필요하신가요?",
     lead: "예약 번호(예: TYA-7K3M2P)와 함께 WhatsApp으로 연락해 주시면 저희 팀이 도와드려요.",
     whatsappCta: "WhatsApp으로 문의",

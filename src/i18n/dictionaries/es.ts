@@ -471,7 +471,6 @@ export const es = {
     problemText: "Escríbenos por WhatsApp con tu número de reserva. Lo revisamos con el alojamiento y te ayudamos a encontrar una solución."
   },
   help: {
-    eyebrow: "AYUDA",
     title: "¿Necesitas ayuda con tu reserva?",
     lead: "Escríbenos por WhatsApp indicando tu número de reserva (por ejemplo TYA-7K3M2P) y nuestro equipo te ayudará.",
     whatsappCta: "Escribir por WhatsApp",

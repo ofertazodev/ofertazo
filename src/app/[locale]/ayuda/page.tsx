@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowRight, Clock, LifeBuoy, Mail } from "lucide-react";
+import { ArrowRight, Clock, Mail } from "lucide-react";
 import { WhatsAppButton } from "@/components/site/WhatsAppButton";
 import { href, resolveLocale } from "@/i18n";
 import { supportEmail } from "@/lib/whatsapp";
@@ -18,7 +18,6 @@ export default async function HelpPage({ params }: Props) {
   const t = dict.help;
   return (
     <section className="shell page-section narrow">
-      <p className="eyebrow warm"><LifeBuoy size={15} /> {t.eyebrow}</p>
       <h1 className="page-title">{t.title}</h1>
       <p className="section-lead">{t.lead}</p>
       <div className="help-actions">

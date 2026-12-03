@@ -471,7 +471,6 @@ export const fr: Dictionary = {
     problemText: "Écrivez-nous sur WhatsApp avec votre numéro de réservation. Nous examinerons la situation avec l'hébergement et vous aiderons à trouver une solution."
   },
   help: {
-    eyebrow: "AIDE",
     title: "Besoin d'aide avec votre réservation ?",
     lead: "Écrivez-nous sur WhatsApp en indiquant votre numéro de réservation (par exemple TYA-7K3M2P) et notre équipe vous aidera.",
     whatsappCta: "Écrire sur WhatsApp",

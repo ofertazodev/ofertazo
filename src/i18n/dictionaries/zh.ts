@@ -470,7 +470,6 @@ export const zh: Dictionary = {
     problemText: "请通过 WhatsApp 发送你的预订号联系我们。我们会与住宿方核实，并帮你找到解决方案。"
   },
   help: {
-    eyebrow: "帮助",
     title: "预订需要帮助吗？",
     lead: "请通过 WhatsApp 联系我们并提供你的预订号（例如 TYA-7K3M2P），我们的团队会帮助你。",
     whatsappCta: "通过 WhatsApp 联系",

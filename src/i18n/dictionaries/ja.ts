@@ -470,7 +470,6 @@ export const ja: Dictionary = {
     problemText: "予約番号を添えて WhatsApp でご連絡ください。宿泊施設と確認し、解決策を一緒に探します。"
   },
   help: {
-    eyebrow: "ヘルプ",
     title: "予約についてお困りですか？",
     lead: "予約番号（例：TYA-7K3M2P）を添えて WhatsApp でご連絡ください。チームがサポートします。",
     whatsappCta: "WhatsApp で連絡",
