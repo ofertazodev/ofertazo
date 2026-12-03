@@ -102,7 +102,6 @@ export const de: Dictionary = {
   home: {
     title: "Dein nächstes großes Abenteuer",
     titleEm: "beginnt hier.",
-    lead: "Geprüfte Unterkünfte und Kurztrips in Bolivien zu exklusiven Preisen, die du sonst nirgends findest.",
     searchDestination: "Reiseziel",
     searchDestinationPlaceholder: "Wohin möchtest du?",
     searchCheckIn: "Anreise",

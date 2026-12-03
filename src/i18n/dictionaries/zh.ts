@@ -102,7 +102,6 @@ export const zh: Dictionary = {
   home: {
     title: "你的下一个精彩计划",
     titleEm: "从这里开始。",
-    lead: "玻利维亚经过验证的住宿和短途旅行，独家价格，别处找不到。",
     searchDestination: "目的地",
     searchDestinationPlaceholder: "你想去哪里？",
     searchCheckIn: "入住",

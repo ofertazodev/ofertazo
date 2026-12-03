@@ -102,7 +102,6 @@ export const ja: Dictionary = {
   home: {
     title: "次の大きな旅の計画は",
     titleEm: "ここから始まる。",
-    lead: "ボリビアの認証済み宿泊施設と小旅行を、ほかでは見つからない限定価格で。",
     searchDestination: "目的地",
     searchDestinationPlaceholder: "どこへ行きますか？",
     searchCheckIn: "チェックイン",

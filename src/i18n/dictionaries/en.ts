@@ -103,7 +103,6 @@ export const en: Dictionary = {
   home: {
     title: "Your next great plan",
     titleEm: "starts here.",
-    lead: "Verified stays and getaways in Bolivia, with exclusive prices you won't find anywhere else.",
     searchDestination: "Destination",
     searchDestinationPlaceholder: "Where do you want to go?",
     searchCheckIn: "Check-in",

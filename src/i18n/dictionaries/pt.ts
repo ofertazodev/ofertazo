@@ -102,7 +102,6 @@ export const pt: Dictionary = {
   home: {
     title: "Seu próximo grande plano",
     titleEm: "começa aqui.",
-    lead: "Hospedagens e escapadas verificadas na Bolívia, com preços exclusivos que você não encontra em outro lugar.",
     searchDestination: "Destino",
     searchDestinationPlaceholder: "Para onde você quer ir?",
     searchCheckIn: "Chegada",

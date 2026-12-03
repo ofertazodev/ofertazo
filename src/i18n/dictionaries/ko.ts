@@ -102,7 +102,6 @@ export const ko: Dictionary = {
   home: {
     title: "다음 멋진 여행 계획은",
     titleEm: "여기서 시작돼요.",
-    lead: "볼리비아의 검증된 숙소와 짧은 여행을 다른 곳에서는 찾을 수 없는 단독 가격으로 만나보세요.",
     searchDestination: "여행지",
     searchDestinationPlaceholder: "어디로 떠나고 싶나요?",
     searchCheckIn: "체크인",

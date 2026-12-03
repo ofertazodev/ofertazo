@@ -59,7 +59,6 @@ export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict
       <div className="shell hero-salar-inner">
         <div className="hero-salar-copy">
           <h1>{home.title} <em>{home.titleEm}</em></h1>
-          <p>{home.lead}</p>
         </div>
 
         <div className="search-card">

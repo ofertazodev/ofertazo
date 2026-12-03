@@ -103,7 +103,6 @@ export const es = {
   home: {
     title: "Tu próximo gran plan",
     titleEm: "empieza aquí.",
-    lead: "Alojamientos y escapadas verificadas en Bolivia, con precios exclusivos que no encuentras en otro lado.",
     searchDestination: "Destino",
     searchDestinationPlaceholder: "¿A dónde quieres ir?",
     searchCheckIn: "Llegada",
