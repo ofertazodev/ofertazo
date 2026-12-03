@@ -15,7 +15,7 @@ import { todayInBolivia } from "@/lib/dates";
 // Christopher Crouzet, CC BY-SA 4.0, via Wikimedia Commons (credited on the photo).
 const HERO_IMAGE = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Reflection_on_the_Salar_de_Uyuni%2C_bolivia.jpg/1920px-Reflection_on_the_Salar_de_Uyuni%2C_bolivia.jpg";
 
-/** What "Buscar" looks for: everything, only stays (searched on the home page) or tours + getaways. */
+/** What "Buscar" (or clicking the tab) looks for: everything, only stays (searched on the home page) or tours + getaways. */
 type Tab = "offers" | "accommodation" | "trips";
 
 export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict: Dictionary; suggestions: Suggestion[] }) {
@@ -37,8 +37,8 @@ export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict
     { id: "trips", label: home.tabTrips, hint: home.tabTripsHint, icon: "mountain" }
   ];
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  /** Shows the results for a tab with whatever is filled in (clicking a tab searches right away). */
+  function search(target: Tab) {
     const params = new URLSearchParams();
     // A picked place filters by destination; free text that matches exactly one place (even misspelled) does too.
     const places = suggestions.filter((item) => item.kind === "place" && matchScore(destination, item.label) !== null);
@@ -49,9 +49,19 @@ export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict
     if (checkOut) params.set("out", checkOut);
     track("search", { search_term: destination.trim() });
     // Accommodations are searched on the home page itself; the rest in the full offer list.
-    if (tab === "trips") params.set("categoria", "circuitos");
+    if (target === "trips") params.set("categoria", "circuitos");
     const qs = params.toString();
-    router.push(tab === "accommodation" ? `${href(locale, "/")}${qs ? `?${qs}` : ""}#alojamientos` : `${href(locale, "/ofertas")}${qs ? `?${qs}` : ""}`);
+    router.push(target === "accommodation" ? `${href(locale, "/")}${qs ? `?${qs}` : ""}#alojamientos` : `${href(locale, "/ofertas")}${qs ? `?${qs}` : ""}`);
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    search(tab);
+  }
+
+  function pickTab(target: Tab) {
+    setTab(target);
+    search(target);
   }
 
   return (
@@ -64,7 +74,7 @@ export function HeroSearch({ locale, dict, suggestions }: { locale: Locale; dict
         <div className="search-card">
           <div className="search-tabs" role="tablist" aria-label={dict.nav.offers}>
             {tabs.map((item) => (
-              <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={`search-tab ${tab === item.id ? "active" : ""}`} onClick={() => setTab(item.id)}>
+              <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={`search-tab ${tab === item.id ? "active" : ""}`} onClick={() => pickTab(item.id)}>
                 <span className="search-tab-icon"><BrandIcon name={item.icon} size={24} /></span>
                 <span className="search-tab-text"><strong>{item.label}</strong><small>{item.hint}</small></span>
               </button>
