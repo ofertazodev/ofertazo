@@ -1,20 +1,31 @@
-// Tripya's policies in Spanish, English and French (other site languages fall back to English). "{email}" is replaced by the support email (and linked) when rendered.
+// Tripya's policies in every site language: Spanish, English and French here, the rest in ./legal-i18n.
+// "{email}" is replaced by the support email (and linked) when rendered.
 // Recommended: have a lawyer in Bolivia review these texts and add the company's legal name and NIT once registered.
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/es";
+import { legalDe } from "./legal-i18n/de";
+import { legalJa } from "./legal-i18n/ja";
+import { legalKo } from "./legal-i18n/ko";
+import { legalPt } from "./legal-i18n/pt";
+import { legalZh } from "./legal-i18n/zh";
 
 export type LegalSection = { heading: string; paragraphs: string[] };
 
 export type LegalDoc = {
   titleKey: keyof Pick<Dictionary["legal"], "terms" | "privacy" | "cookies" | "bookingConditions" | "cancellation" | "refunds">;
   updated: string;
-  /** Languages without their own text (pt, de, zh, ja, ko) show the English version. */
+  /** A language without its own text would show the English version. */
   content: Partial<Record<Locale, LegalSection[]>> & Record<"es" | "en", LegalSection[]>;
 };
 
+export type LegalSlug = "terminos" | "condiciones-reserva" | "cancelacion" | "reembolsos" | "privacidad" | "cookies";
+
+/** Every policy in one language (the files in ./legal-i18n). */
+export type LegalTexts = Record<LegalSlug, LegalSection[]>;
+
 const UPDATED = "2026-10-15";
 
-export const legalDocs: Record<string, LegalDoc> = {
+const docs: Record<LegalSlug, LegalDoc> = {
   terminos: {
     titleKey: "terms",
     updated: UPDATED,
@@ -382,3 +393,10 @@ export const legalDocs: Record<string, LegalDoc> = {
     }
   }
 };
+
+const moreLanguages: [Locale, LegalTexts][] = [["pt", legalPt], ["de", legalDe], ["zh", legalZh], ["ja", legalJa], ["ko", legalKo]];
+for (const [locale, texts] of moreLanguages) {
+  for (const slug of Object.keys(docs) as LegalSlug[]) docs[slug].content[locale] = texts[slug];
+}
+
+export const legalDocs: Record<string, LegalDoc> = docs;
